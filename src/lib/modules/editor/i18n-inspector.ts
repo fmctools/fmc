@@ -79,6 +79,13 @@ const en = {
   animFollow: "follow simulator",
   animAt: "time into the sweep, ms",
   animValue: "value, % (the driving source)",
+  animIssue: {
+    duration: "Below 18 ms the watch does not animate; it jumps to the end.",
+    flags:
+      "Only flags 0x88 (and 0x89, which repeats) are known to orbit; other values are untested.",
+    angle: "The watch moves the image only for angles above 180° up to 360°.",
+    radius: "Outside 0..8000 px the position can wrap on the watch.",
+  },
   wakeScreen: "wake the screen",
   animation: "Animation",
   animDuration: "sweep duration, ms",
@@ -317,6 +324,13 @@ export const t = dict(en, {
     animFollow: "следовать симулятору",
     animAt: "время развёртки, мс",
     animValue: "значение, % (источник данных)",
+    animIssue: {
+      duration: "Меньше 18 мс часы не анимируют, а сразу прыгают в конец.",
+      flags:
+        "Известно, что орбиту задают только флаги 0x88 (и 0x89 с повтором); остальное не проверено.",
+      angle: "Часы двигают изображение только для углов больше 180° и до 360°.",
+      radius: "Вне 0..8000 пикс. позиция на часах может переполниться.",
+    },
     wakeScreen: "разбудить экран",
     animation: "Анимация",
     animDuration: "длительность, мс",
@@ -550,6 +564,13 @@ export const t = dict(en, {
     animFollow: "слідувати симулятору",
     animAt: "час розгортання, мс",
     animValue: "значення, % (джерело даних)",
+    animIssue: {
+      duration: "Менше 18 мс годинник не анімує, а одразу стрибає в кінець.",
+      flags:
+        "Відомо, що орбіту задають лише прапорці 0x88 (і 0x89 з повтором); решта не перевірена.",
+      angle: "Годинник рухає зображення лише для кутів понад 180° до 360°.",
+      radius: "Поза 0..8000 пікс. позиція на годиннику може переповнитися.",
+    },
     wakeScreen: "розбудити екран",
     animation: "Анімація",
     animDuration: "тривалість, мс",
@@ -783,6 +804,13 @@ export const t = dict(en, {
     animFollow: "seguir el simulador",
     animAt: "tiempo del barrido, ms",
     animValue: "valor, % (la fuente de datos)",
+    animIssue: {
+      duration: "Por debajo de 18 ms el reloj no anima; salta al final.",
+      flags:
+        "Solo se sabe que los flags 0x88 (y 0x89, que repite) orbitan; el resto no está probado.",
+      angle: "El reloj solo mueve la imagen para ángulos mayores de 180° hasta 360°.",
+      radius: "Fuera de 0..8000 px la posición puede desbordarse en el reloj.",
+    },
     wakeScreen: "activar la pantalla",
     animation: "Animación",
     animDuration: "duración, ms",
@@ -1015,6 +1043,12 @@ export const t = dict(en, {
     animFollow: "सिमुलेटर का अनुसरण",
     animAt: "स्वीप में समय, ms",
     animValue: "मान, % (डेटा स्रोत)",
+    animIssue: {
+      duration: "18 ms से कम पर घड़ी एनिमेट नहीं करती; सीधे अंत पर पहुँचती है।",
+      flags: "केवल फ़्लैग 0x88 (और दोहराने वाला 0x89) का ऑर्बिट ज्ञात है; बाकी अपरीक्षित हैं।",
+      angle: "घड़ी इमेज को केवल 180° से ऊपर से 360° तक के कोणों पर हिलाती है।",
+      radius: "0..8000 px के बाहर घड़ी पर स्थिति ओवरफ़्लो हो सकती है।",
+    },
     wakeScreen: "स्क्रीन जगाएँ",
     animation: "एनिमेशन",
     animDuration: "अवधि, ms",

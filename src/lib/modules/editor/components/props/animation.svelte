@@ -3,13 +3,14 @@
   // firmware's parser is known to read as such; the other fields it reads are shown raw, by
   // offset, until tests on a watch say what they do.
   import { Input } from "$lib/shared/components/input";
-  import { animOf, withAnimBody, type Anim } from "../../core/document/proc";
+  import { animIssues, animOf, withAnimBody, type Anim } from "../../core/document/proc";
   import type { Layer } from "../../core/document/doc";
   import { t } from "../../i18n-inspector";
   import { num, set } from "./patch";
 
   const { layer }: { layer: Layer } = $props();
   const anim = $derived(animOf(layer));
+  const issues = $derived(anim ? animIssues(anim) : []);
 
   const put = (patch: Partial<Anim>) => {
     const extra = withAnimBody(layer, patch);
@@ -29,8 +30,8 @@
     { key: "raw6", off: 6, signed: true },
     { key: "raw8", off: 8, signed: true },
     { key: "raw10", off: 10, signed: true },
-    { key: "raw16", off: 16, signed: false },
-    { key: "raw18", off: 18, signed: false },
+    { key: "raw16", off: 16, signed: true },
+    { key: "raw18", off: 18, signed: true },
   ];
 </script>
 
@@ -64,6 +65,9 @@
       onChange={(v) => put({ end: Math.max(-3600, Math.min(3600, tenths(v))) })}
     />
   </div>
+  {#each issues as i (i)}
+    <p class="type-caption hint-xs warn">{$t.animIssue[i]}</p>
+  {/each}
   <span class="type-label muted-label">{$t.animRaw}</span>
   <div class="raw">
     {#each RAW as f (f.key)}
@@ -78,6 +82,9 @@
 {/if}
 
 <style>
+  .warn {
+    color: var(--color-error);
+  }
   .raw {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

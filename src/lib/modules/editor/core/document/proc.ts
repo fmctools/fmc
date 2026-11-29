@@ -58,15 +58,18 @@ export interface Anim {
   start: number;
   /** Offset 14: angle at value 100, in 0.1 degrees. */
   end: number;
-  /** Offsets 4, 6, 8, 10 (s16): read by the firmware, meaning unknown. */
+  /** Offsets 4, 6, 8, 10 (s16). From the firmware, not yet confirmed on a watch: 4 and 6 are
+   *  the base x and y (y is not used while orbiting), 8 and 10 a second point with no visible
+   *  effect in 1.0.0.73. */
   raw4: number;
   raw6: number;
   raw8: number;
   raw10: number;
-  /** Offsets 16, 18 (u16): read by the firmware, meaning unknown. */
+  /** Offsets 16, 18 (s16). From the firmware, not yet confirmed on a watch: 16 is the orbit
+   *  radius in pixels, 18 a pivot y used only without orbit. */
   raw16: number;
   raw18: number;
-  /** Offset 20: flags (0x41 takes a special branch). */
+  /** Offset 20: flags. Bits 7 and 3 together (0x88) orbit; bit 0 repeats the sweep. */
   flags: number;
   /** Bytes from 21 on (4 zeros in Sun Circle), kept as found. */
   tail: readonly number[];
@@ -99,8 +102,8 @@ export function animOf(l: Layer): Anim | null {
     raw10: s16(v, 10),
     start: s16(v, 12),
     end: s16(v, 14),
-    raw16: u16(v, 16),
-    raw18: u16(v, 18),
+    raw16: s16(v, 16),
+    raw18: s16(v, 18),
     flags: v[20],
     tail: [...v.subarray(ANIM_BODY)],
   };
@@ -146,3 +149,18 @@ export function withAnimBody(l: Layer, patch: Partial<Anim>): readonly Extra[] |
 /** The animated images of a layer list, groups included, in tree order. */
 export const animatedIn = (layers: readonly Layer[]): Layer[] =>
   layers.flatMap((l) => (l.kind === "group" ? animatedIn(l.children) : animOf(l) ? [l] : []));
+
+/** Values the firmware report says it handles badly or not at all, for the panel to point out. The
+ *  editor still lets them through: these are what is known, not what is proven safe. */
+export type AnimIssue = "duration" | "flags" | "angle" | "radius";
+
+export function animIssues(a: Anim): AnimIssue[] {
+  const out: AnimIssue[] = [];
+  const inRange = (t: number) => t / 10 > 180 && t / 10 <= 360;
+
+  if (a.duration < 18) out.push("duration");
+  if (a.flags !== 0x88 && a.flags !== 0x89) out.push("flags");
+  if (!inRange(a.start) || !inRange(a.end)) out.push("angle");
+  if (a.raw16 < 0 || a.raw16 > 8000 || Math.abs(a.raw4 + 2 * a.raw16) > 32767) out.push("radius");
+  return out;
+}

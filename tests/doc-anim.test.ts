@@ -11,12 +11,13 @@ import {
 } from "../src/lib/modules/editor/core/document/doc";
 import {
   animatedIn,
+  animIssues,
   animOf,
   encodeAnim,
   procOf,
 } from "../src/lib/modules/editor/core/document/proc";
 import { withAnim } from "../src/lib/modules/editor/core/document/edits";
-import { animPlace } from "../src/lib/modules/editor/core/render/anim";
+import { animPlace, orbitAt } from "../src/lib/modules/editor/core/render/anim";
 import { newAnimated } from "../src/lib/modules/editor/core/document/factory";
 
 const SUN = "0200d007efff000000000000550ac20ae90ee90e8800000000";
@@ -93,17 +94,87 @@ test("animatedIn lists the animated images of a screen", () => {
   expect(doc.screens.map((s) => animatedIn(s.layers).length)).toContain(2);
 });
 
-test("animPlace: the disc rises from below at 0, is centred at 50 and leaves at the top at 100", () => {
+// The firmware's own output (its angle -> position function at 0x1004BAE0, run in an emulator),
+// every row compared exactly: no tolerance. R = off16, off4 as named in the file.
+const rows = (file: string) =>
+  readFileSync(`tests/__fixtures__/${file}`, "utf8")
+    .trim()
+    .split("\n")
+    .slice(1)
+    .map((l) => l.split(",").map(Number) as [number, number, number]);
+
+test.each([
+  ["type2_pos_R3817_off4m17_step1.csv", 3817, -17, 1800],
+  ["type2_pos_R1900_off40_step10.csv", 1900, 0, 181],
+])("orbitAt matches the firmware for every angle in %s", (file, R, off4, count) => {
+  const { doc } = fromLegacy(parseBin(readFileSync(FILE)));
+  const a = { ...animOf(anims(doc).find((l) => bodyOf(l) === SUN)!)!, raw16: R, raw4: off4 };
+  const all = rows(file);
+
+  expect(all.length).toBe(count);
+  const wrong = all.filter(([t, x, y]) => {
+    const p = orbitAt(a, t);
+
+    return !p || p.dx !== x || p.dy !== y;
+  });
+
+  expect(wrong).toEqual([]);
+});
+
+test("orbitAt ignores the angles the firmware ignores", () => {
   const { doc } = fromLegacy(parseBin(readFileSync(FILE)));
   const a = animOf(anims(doc).find((l) => bodyOf(l) === SUN)!)!;
-  const lo = animPlace(a, 0, Infinity);
-  const mid = animPlace(a, 50, Infinity);
-  const hi = animPlace(a, 100, Infinity);
 
-  expect(lo.dy).toBeGreaterThan(300);
-  expect(Math.abs(mid.dy)).toBeLessThan(5);
-  expect(hi.dy).toBeLessThan(-300);
-  expect(Math.abs(lo.dx)).toBeLessThan(25);
-  // the sweep starts a screen further down than where it comes to rest
-  expect(animPlace(a, 50, 0).dy - mid.dy).toBe(466);
+  for (const t of [1800, 1000, 0, -500, 3601]) expect(orbitAt(a, t)).toBeNull();
+  expect(orbitAt(a, 2700)).toEqual({ dx: a.raw4, dy: 0 });
+  expect(orbitAt(a, 3600)).toEqual({ dx: a.raw4 + a.raw16, dy: -a.raw16 });
+});
+
+test("animPlace gives Sun Circle's firmware positions at values 0, 50 and 100", () => {
+  const { doc } = fromLegacy(parseBin(readFileSync(FILE)));
+  const a = animOf(anims(doc).find((l) => bodyOf(l) === SUN)!)!;
+
+  expect(animPlace(a, 0, Infinity)).toEqual({ dx: 1, dy: 368 });
+  expect(animPlace(a, 50, Infinity)).toEqual({ dx: -16, dy: 9 });
+  expect(animPlace(a, 100, Infinity)).toEqual({ dx: 0, dy: -359 });
+  // 100 and anything past 99 is the full range; a layer with no source is too
+  expect(animPlace(a, 150, Infinity)).toEqual(animPlace(a, 100, Infinity));
+  expect(animPlace(a, null, Infinity)).toEqual(animPlace(a, 100, Infinity));
+});
+
+test("animPlace: the wake sweep starts at the start angle, runs linearly and ends at the value", () => {
+  const { doc } = fromLegacy(parseBin(readFileSync(FILE)));
+  const a = animOf(anims(doc).find((l) => bodyOf(l) === SUN)!)!;
+  const end = animPlace(a, 50, Infinity);
+
+  // the first ticks (the firmware waits 12) sit at the start angle, i.e. value 0
+  expect(animPlace(a, 50, 0)).toEqual(animPlace(a, 0, Infinity));
+  // later it is between the two, and after the sweep it is at the end
+  const mid = animPlace(a, 50, 600);
+
+  expect(mid.dy).toBeLessThan(animPlace(a, 0, Infinity).dy);
+  expect(mid.dy).toBeGreaterThan(end.dy - 1);
+  expect(animPlace(a, 50, 5000)).toEqual(end);
+});
+
+test("animPlace: without the orbit flags, or with an angle the watch ignores, the image stays at off4/off6", () => {
+  const { doc } = fromLegacy(parseBin(readFileSync(FILE)));
+  const a = animOf(anims(doc).find((l) => bodyOf(l) === SUN)!)!;
+
+  expect(animPlace({ ...a, flags: 0 }, 50, Infinity)).toEqual({ dx: a.raw4, dy: a.raw6 });
+  expect(animPlace({ ...a, start: 900, end: 1000 }, 50, Infinity)).toEqual({
+    dx: a.raw4,
+    dy: a.raw6,
+  });
+});
+
+test("animIssues is quiet for Sun Circle and names what the firmware report warns about", () => {
+  const { doc } = fromLegacy(parseBin(readFileSync(FILE)));
+  const a = animOf(anims(doc).find((l) => bodyOf(l) === SUN)!)!;
+
+  expect(animIssues(a)).toEqual([]);
+  expect(animIssues({ ...a, duration: 10 })).toContain("duration");
+  expect(animIssues({ ...a, flags: 0x41 })).toContain("flags");
+  expect(animIssues({ ...a, start: 900 })).toContain("angle");
+  expect(animIssues({ ...a, raw16: 30000 })).toContain("radius");
 });
