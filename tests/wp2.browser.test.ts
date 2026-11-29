@@ -6,6 +6,8 @@ import { Watch } from "$lib/modules/device/lib/ble";
 import { CMD, crc32 } from "$lib/modules/device/lib/ble-protocol";
 import {
   LOADER_SLOT,
+  MODEL_WP2,
+  MODEL_WP3,
   parsePackageHeader,
   parseStubReply,
   planInstall,
@@ -43,9 +45,28 @@ test("a package header reads back name, version, kind and image CRC", () => {
 });
 
 test("the stub's reply: versioned, and an older stub's BadRequest", () => {
-  expect(parseStubReply(new Uint8Array([0, 2, 0, 0, 0, 3]))).toEqual({ version: 2, abiMinor: 3 });
-  expect(parseStubReply(new Uint8Array([1]))).toEqual({ version: 1, abiMinor: null });
+  expect(parseStubReply(new Uint8Array([0, 2, 0, 0, 0, 3]))).toEqual({
+    version: 2,
+    abiMinor: 3,
+    model: MODEL_WP2,
+  });
+  expect(parseStubReply(new Uint8Array([1]))).toEqual({
+    version: 1,
+    abiMinor: null,
+    model: MODEL_WP2,
+  });
   expect(() => parseStubReply(new Uint8Array([0, 1]))).toThrow();
+});
+
+test("a Watch 3 Pro stub adds its model byte", () => {
+  expect(parseStubReply(new Uint8Array([0, 10, 0, 0, 0, 3, 2]))).toEqual({
+    version: 10,
+    abiMinor: 3,
+    model: MODEL_WP3,
+  });
+  expect(() => parseStubReply(new Uint8Array([0, 10, 0, 0, 0, 3, 9]))).toThrow(
+    /unexpected stub reply/,
+  );
 });
 
 test("same build means same name and same CRC", () => {
@@ -92,7 +113,7 @@ test("a watch with the stub reports its release, the loader and the apps by slot
   });
   const state = await w.readWp2();
 
-  expect(state?.stub).toEqual({ version: 2, abiMinor: 3 });
+  expect(state?.stub).toEqual({ version: 2, abiMinor: 3, model: MODEL_WP2 });
   expect(state?.loader?.name).toBe("loader");
   expect(Object.keys(state!.apps)).toEqual(["3"]);
   expect(state!.apps[3].name).toBe("workout");
@@ -102,7 +123,7 @@ test("a watch with the stub reports its release, the loader and the apps by slot
 // ---- installing ----
 // a whole, valid package the way wp2apps `pack` builds one: header (its own CRC over 0x34 bytes),
 // image, relocation table; the header's CRC field covers image ‖ table
-function pack(name: string, size: number, kind = 0, abiMinor = 3) {
+function pack(name: string, size: number, kind = 0, abiMinor = 3, model = 0) {
   const body = new Uint8Array(size + 8).map((_, i) => (i * 31) & 0xff); // image + 2 relocs
   const h = new Uint8Array(64);
   const dv = new DataView(h.buffer);
@@ -117,14 +138,19 @@ function pack(name: string, size: number, kind = 0, abiMinor = 3) {
   dv.setUint32(44, 2, true);
   dv.setUint32(48, crc32(body), true);
   dv.setUint32(0x34, crc32(h.subarray(0, 0x34)), true);
+  h[0x38] = model; // a loader's model, outside the header CRC
   const out = new Uint8Array(64 + body.length);
 
   out.set(h);
   out.set(body, 64);
   return out;
 }
-const state = (apps: Record<number, string>, abiMinor: number | null = 3): Wp2State => ({
-  stub: { version: 2, abiMinor },
+const state = (
+  apps: Record<number, string>,
+  abiMinor: number | null = 3,
+  model = MODEL_WP2,
+): Wp2State => ({
+  stub: { version: 2, abiMinor, model },
   loader: null,
   apps: Object.fromEntries(
     Object.entries(apps).map(([slot, name]) => [slot, parsePackageHeader(pack(name, 64))!]),
@@ -137,6 +163,9 @@ test("an app goes to its own slot when it's there, else the first free one; a lo
   expect(planInstall(p, state({ 0: "a", 4: "workout" }), crc32).slot).toBe(4);
   expect(planInstall(p, state({ 0: "a", 1: "b" }), crc32).slot).toBe(2);
   expect(planInstall(pack("loader", 300, 1), state({}), crc32).slot).toBe(LOADER_SLOT);
+  expect(planInstall(pack("loader", 300, 1, 3, 2), state({}, 3, MODEL_WP3), crc32).slot).toBe(
+    LOADER_SLOT,
+  );
 });
 
 test.each([
@@ -170,6 +199,18 @@ test.each([
     /header checksum/,
   ],
   ["a truncated file", pack("x", 64).subarray(0, 100), state({}), /truncated/],
+  [
+    "a Watch 3 Pro loader on a Watch Pro 2",
+    pack("loader", 64, 1, 3, 2),
+    state({}),
+    /App Loader for another watch, not the Watch Pro 2/,
+  ],
+  [
+    "a Watch Pro 2 loader on a Watch 3 Pro",
+    pack("loader", 64, 1),
+    state({}, 3, MODEL_WP3),
+    /App Loader for another watch, not the Watch 3 Pro/,
+  ],
 ] as const)("refuses %s before sending anything", (_, data, st, why) => {
   expect(() => planInstall(data, st, crc32)).toThrow(why);
 });
@@ -221,4 +262,27 @@ test("a busy slot says the app is running", async () => {
   w.send = async () => {};
   w.waitFor = async () => new Uint8Array([5]);
   await expect(w.installPackage(pack("workout", 64), state({}))).rejects.toThrow(/running/);
+});
+
+test("a Watch 3 Pro stub takes DATA on 0x90A9", async () => {
+  const w = new Watch();
+  const sent: number[] = [];
+  let written = 0;
+  let last = 0;
+
+  w.send = async (key, payload) => {
+    sent.push(key);
+    last = key;
+    if (key === CMD.stubDataWp3) written += payload!.length - 4;
+  };
+  w.waitFor = async () => {
+    if (last !== CMD.stubDataWp3) return new Uint8Array([0]);
+    const r = new Uint8Array(5);
+
+    new DataView(r.buffer).setUint32(1, written, true);
+    return r;
+  };
+  await w.installPackage(pack("hello", 300), state({}, 3, MODEL_WP3));
+  expect(sent).toContain(CMD.stubDataWp3);
+  expect(sent).not.toContain(CMD.stubData);
 });

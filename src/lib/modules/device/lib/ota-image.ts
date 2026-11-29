@@ -30,13 +30,16 @@ export const BOARDS: Record<string, { board: string; advertised: RegExp }> = {
   watch_pro_2: { board: "jx402_01_3089c", advertised: /watch pro 2/i },
   watch_3_pro: { board: "jx402_08", advertised: /watch (3 pro|pro 3)/i },
 };
-/** The one watch the OTA path (Watch.flashFirmware) has ever been run against. */
-export const OTA_DEVICE = "watch_pro_2";
-export const OTA_BOARD = BOARDS[OTA_DEVICE].board;
+/** The Watch Pro 2's board; the stock OTA sequence (Watch.flashFirmware) is the same on every watch in BOARDS. */
+export const OTA_BOARD = BOARDS.watch_pro_2.board;
 
 /** The `device` of a watch by its advertised name, or null when it's none of BOARDS. */
 export const watchDevice = (name: string | null) =>
   Object.keys(BOARDS).find((d) => BOARDS[d].advertised.test(name ?? "")) ?? null;
+
+/** The `device` an image's board belongs to, or null. */
+export const boardDevice = (board: string) =>
+  Object.keys(BOARDS).find((d) => BOARDS[d].board === board) ?? null;
 
 const KNOWN_BOARDS = new Set(Object.values(BOARDS).map((b) => b.board));
 const label = (device: string) => DEVICES.find((d) => d.value === device)?.label ?? device;
@@ -177,7 +180,7 @@ export function inspectOtaImage(d: Uint8Array): OtaImage {
  * The whole gate before a flash: the image is sound (inspectOtaImage), and its board is the
  * board of the watch on the line (by its advertised name) and of the record being flashed
  * (`device`, empty = DEFAULT_DEVICE). Any mismatch, or a watch or record with no known board,
- * throws before a byte goes out. Then only OTA_DEVICE passes: the protocol is its alone.
+ * throws before a byte goes out.
  */
 export function checkOtaTarget(d: Uint8Array, watchName: string | null, device: unknown) {
   const info = inspectOtaImage(d);
@@ -199,7 +202,5 @@ export function checkOtaTarget(d: Uint8Array, watchName: string | null, device: 
       `the image is built for board "${info.board}", but “${name}” is a ` +
         `${label(watch[0])} (board "${watch[1].board}")`,
     );
-  if (watch[0] !== OTA_DEVICE)
-    throw new Error(`firmware updates are for the ${label(OTA_DEVICE)} only, this is “${name}”`);
   return info;
 }

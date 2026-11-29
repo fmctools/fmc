@@ -119,6 +119,11 @@ test("a Watch Pro 2 image goes to a Watch Pro 2, from its record or an untagged 
   expect(checkOtaTarget(wp2Image(), WP2, "").board).toBe("jx402_01_3089c");
 });
 
+test("a Watch 3 Pro image goes to a Watch 3 Pro, under either advertised name", () => {
+  expect(checkOtaTarget(wp3Image(), WP3, "watch_3_pro").board).toBe("jx402_08");
+  expect(checkOtaTarget(wp3Image(), "CMF Watch 3 Pro-1B2C", "watch_3_pro").board).toBe("jx402_08");
+});
+
 test.each([
   ["a Watch 3 Pro image on a Watch Pro 2", wp3Image, WP2, "watch_pro_2", /"jx402_08".*Watch Pro 2/],
   ["a Watch 3 Pro image on an untagged record", wp3Image, WP2, "", /"jx402_08".*Watch Pro 2/],
@@ -135,13 +140,6 @@ test.each([
     WP2,
     "watch_3_pro",
     /"jx402_01_3089c".*record is for the CMF Watch 3 Pro \(board "jx402_08"\)/,
-  ],
-  [
-    "a Watch 3 Pro image on a Watch 3 Pro: no OTA path for it",
-    wp3Image,
-    WP3,
-    "watch_3_pro",
-    /Watch Pro 2 only/,
   ],
   [
     "a watch with no known board",

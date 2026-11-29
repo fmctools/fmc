@@ -112,13 +112,16 @@ export const CMD = {
   otaCommit: C(0xffff, 0x9041),
   otaStatus43: C(0xffff, 0xa043), // terminal, meaning undocumented
   otaStatus44: C(0xffff, 0xa044), // terminal, meaning undocumented
-  // the App Loader stub's install channel (cmf-watch-sdk, docs/abi-1.4.md); only INFO is used here
+  // the App Loader stub's install channel (cmf-watch-sdk, docs/abi-1.4.md); INFO, BEGIN, DATA, END
   stubInfo: C(0xffff, 0x90a0),
   stubInfoRep: C(0xffff, 0xb0a0),
   stubBegin: C(0xffff, 0x90a1),
   stubBeginRep: C(0xffff, 0xb0a1),
   stubData: C(0xffff, 0x90a2),
   stubDataRep: C(0xffff, 0xb0a2),
+  // DATA on a Watch 3 Pro stub (wp2.ts DATA_OPCODES)
+  stubDataWp3: C(0xffff, 0x90a9),
+  stubDataWp3Rep: C(0xffff, 0xb0a9),
   stubEnd: C(0xffff, 0x90a3),
   stubEndRep: C(0xffff, 0xb0a3),
 };
