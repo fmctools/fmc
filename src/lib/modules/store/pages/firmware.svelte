@@ -19,6 +19,7 @@
     flashable,
     isLoader,
     recordDevice,
+    releaseNotes,
     testedKey,
     testedOnHardware,
   } from "../lib/firmware";
@@ -86,6 +87,7 @@
   const deviceName = $derived(DEVICES.find((d) => d.value === device)?.label ?? device);
   // another watch's image: FMC only downloads it, the Install button isn't there to press
   const ota = $derived(flashable(device));
+  const notes = $derived(releaseNotes(fw?.changelog));
   const stats = $derived(
     fw
       ? [
@@ -232,6 +234,19 @@
           {/if}
         </p>
       </section>
+
+      {#if notes.length}
+        <!-- the record's changelog, newest first: what FMC Companion shows under What's new -->
+        <section class="whats-new">
+          <h2 class="type-heading">{$t.whatsNew}</h2>
+          {#each notes as note, i (i)}
+            <article>
+              <h3 class="type-subtitle">{note.title}</h3>
+              <Prose source={note.notes} />
+            </article>
+          {/each}
+        </section>
+      {/if}
 
       <details class="more">
         <summary class="type-subtitle">{$t.details}</summary>
@@ -429,6 +444,16 @@
     summary {
       padding: 0.875rem 0;
       cursor: pointer;
+    }
+  }
+  .whats-new {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+
+    h2,
+    h3 {
+      margin: 0 0 0.25rem;
     }
   }
   .more-body {
