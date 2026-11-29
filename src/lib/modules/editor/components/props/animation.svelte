@@ -28,7 +28,7 @@
   import { t } from "../../i18n-inspector";
   import { num } from "./patch";
 
-  const { animPatched } = editorModel;
+  const { animPatched, animPresetApplied } = editorModel;
 
   const { layer }: { layer: Layer } = $props();
   const anim = $derived(animOf(layer));
@@ -54,7 +54,7 @@
     };
   });
 
-  const GROUPS = ["slide", "arc"] as const;
+  const GROUPS = ["slide", "arc", "side", "repeat"] as const;
   // a card's picture: the preset's own motion, fitted into 0..40 keeping its proportions
   const thumb = (patch: Partial<Anim>) => {
     const pts = animPath({ ...STOCK_ANIM, ...patch }, 24);
@@ -73,6 +73,11 @@
   let shown = $state(0);
 
   const put = (patch: Partial<Anim>) => animPatched({ id: layer.id, patch });
+  // An effect is a new geometry, and some ride far from where the layer sits (a sideways glide is
+  // R px off it): the edit moves the layer so the motion stays centred where it was (see
+  // withAnimPreset). ponytail: the simulator adds the layer's position to the motion; that the
+  // firmware does the same is not verified on a watch.
+  const apply = (patch: Partial<Anim>) => animPresetApplied({ id: layer.id, patch });
   // the simple controls go through safeAnim; the advanced fields write what they are given
   const putSafe = (patch: Partial<Anim>) => put(safeAnim(patch));
   // tenths of a degree on file, degrees on screen
@@ -106,7 +111,7 @@
           class="card type-caption"
           class:on={preset === p.id}
           aria-pressed={preset === p.id}
-          onclick={() => putSafe(p.patch)}
+          onclick={() => apply(p.patch)}
         >
           <svg viewBox="-2 -2 44 44" aria-hidden="true">
             <polyline
@@ -126,6 +131,9 @@
   <p class="type-caption hint-xs">{$t.animNoFade}</p>
   {#if presetInfo}
     <p class="type-caption hint-xs">{presetInfo.proven ? $t.animProven : $t.animUntested}</p>
+    {#if presetInfo.group === "side"}
+      <p class="type-caption hint-xs">{$t.animSideNote}</p>
+    {/if}
   {/if}
 
   {#if path.length > 1}

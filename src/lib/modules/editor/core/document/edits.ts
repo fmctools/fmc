@@ -5,7 +5,17 @@
 // here is keyed by NodeId, which is what makes the layer identity survive an immutable update:
 // the old code compared node objects, so any rebuilt parent silently invalidated `sel`.
 import { hex, TAG, unhex } from "../format";
-import { PANELS, procOf, RINGS, withAnimBody, animOf, type Anim, type Proc } from "./proc";
+import {
+  PANELS,
+  procOf,
+  RINGS,
+  safeAnim,
+  withAnimBody,
+  animOf,
+  type Anim,
+  type Proc,
+} from "./proc";
+import { keepCentre } from "../render/anim";
 import {
   framesOf,
   isPlaced,
@@ -398,4 +408,25 @@ export function withAnim(doc: Doc, id: NodeId, patch: Partial<Anim>): Doc {
   return !extra || extra === (l as { extra?: unknown }).extra
     ? doc
     : patchLayer(doc, id, { extra } as Partial<Layer>);
+}
+
+/** An effect for a type 2 layer: its fields (kept inside ANIM_LIMITS) and, in the same edit, the
+ *  layer's position moved so the motion stays centred where it was. Going from one effect to
+ *  another and back leaves the layer where it started, and Rise <-> Set never moves it. A position
+ *  outside an int16 is left alone, not wrapped. */
+export function withAnimPreset(doc: Doc, id: NodeId, patch: Partial<Anim>): Doc {
+  const l = findLayer(doc, id);
+  const a = l && animOf(l);
+
+  if (!l || !a) return doc;
+  const safe = safeAnim(patch);
+  const next = withAnim(doc, id, safe);
+  const now = findLayer(next, id);
+
+  if (next === doc || !now || !("x" in now) || !("y" in now)) return next;
+  const shift = keepCentre(a, { ...a, ...safe });
+  const x = now.x + shift.dx;
+  const y = now.y + shift.dy;
+
+  return Math.abs(x) <= 32767 && Math.abs(y) <= 32767 ? patchLayer(next, id, { x, y }) : next;
 }

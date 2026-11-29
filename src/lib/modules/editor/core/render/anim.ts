@@ -139,3 +139,29 @@ export function animPath(a: Anim, steps = 48): AnimPlace[] {
   }
   return out;
 }
+
+/** The middle of a motion's bounding box, rounded to whole pixels; the origin when it has none. */
+function centreOf(a: Anim): AnimPlace {
+  // sampled low angle to high, so a motion and its reverse have the same middle
+  const lo = Math.min(wrap(a.start), wrap(a.end));
+  const hi = Math.max(wrap(a.start), wrap(a.end));
+  const pts = animPath({ ...a, start: lo, end: hi }, 24);
+
+  if (!pts.length) return { dx: 0, dy: 0 };
+  const xs = pts.map((p) => p.dx);
+  const ys = pts.map((p) => p.dy);
+
+  return {
+    dx: Math.round((Math.min(...xs) + Math.max(...xs)) / 2),
+    dy: Math.round((Math.min(...ys) + Math.max(...ys)) / 2),
+  };
+}
+
+/** How far to move a layer so that swapping its motion `from` -> `to` keeps the motion centred
+ *  where it was. Whole pixels, so going there and back lands exactly where it started. */
+export function keepCentre(from: Anim, to: Anim): AnimPlace {
+  const was = centreOf(from);
+  const now = centreOf(to);
+
+  return { dx: was.dx - now.dx, dy: was.dy - now.dy };
+}

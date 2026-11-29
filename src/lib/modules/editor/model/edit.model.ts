@@ -25,6 +25,7 @@ import {
   siblingsOf,
   ungroup,
   withAnim,
+  withAnimPreset,
   withPanel,
   wrapInGroup,
 } from "../core/document/edits";
@@ -113,6 +114,8 @@ export const panelSet = createEvent<{ id: NodeId; panel: number }>();
 export const sourceIdSet = createEvent<{ id: NodeId; source: number }>();
 /** The Watch Pro 2 animated image's fields. Through `committed`, so a no-op keeps the undo step. */
 export const animPatched = createEvent<{ id: NodeId; patch: Partial<Anim> }>();
+/** An effect from the gallery: the fields and the layer shift that keeps its motion centred. */
+export const animPresetApplied = createEvent<{ id: NodeId; patch: Partial<Anim> }>();
 /** A layer that was just created and should become the selection. Shared with create.model. */
 export const selectAdded = createEvent<{ added: NodeId }>();
 
@@ -292,6 +295,14 @@ sample({
   clock: animPatched,
   fn: ({ id, patch }) => ({
     edit: (doc: Doc) => (findLayer(doc, id)?.locked ? doc : withAnim(doc, id, patch)),
+  }),
+  target: committed,
+});
+
+sample({
+  clock: animPresetApplied,
+  fn: ({ id, patch }) => ({
+    edit: (doc: Doc) => (findLayer(doc, id)?.locked ? doc : withAnimPreset(doc, id, patch)),
   }),
   target: committed,
 });

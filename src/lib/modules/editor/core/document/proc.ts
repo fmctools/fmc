@@ -202,9 +202,11 @@ export const animRises = (a: Anim) => a.start <= a.end;
  *  unproven until the watch tests are back. The arcs use a small radius: from 180 to 360 degrees
  *  the image goes round half a circle of that radius, bulging left by R, (0, R) -> (-R, 0) ->
  *  (0, -R) relative to where it is placed; Sun Circle's radius of 3817 makes the same path a
- *  nearly straight vertical slide.
+ *  nearly straight vertical slide. Near 180 degrees the path runs mostly sideways (the angle
+ *  growing moves the image left), but it rides R px below where the layer is placed, so the "side"
+ *  group is applied together with a layer shift that keeps the motion where it was.
  *  ponytail: grow this list from tests on a watch, not from the firmware reading alone. */
-const geo = (R: number, start: number, end: number, duration = 2000) => ({
+const geo = (R: number, start: number, end: number, duration = 2000, flags = 0x88) => ({
   duration,
   start,
   end,
@@ -214,7 +216,7 @@ const geo = (R: number, start: number, end: number, duration = 2000) => ({
   raw10: 0,
   raw16: R,
   raw18: R,
-  flags: 0x88,
+  flags,
 });
 
 export const ANIM_PRESETS = [
@@ -228,9 +230,27 @@ export const ANIM_PRESETS = [
   { id: "quarterUp", group: "arc", proven: false, patch: geo(200, 2700, 3600) },
   { id: "quarterDown", group: "arc", proven: false, patch: geo(200, 3600, 2700) },
   { id: "dropLong", group: "slide", proven: false, patch: geo(3817, 2600, 2800, 3000) },
+  { id: "quickRise", group: "slide", proven: false, patch: geo(3817, 2645, 2754, 800) },
+  { id: "quickSet", group: "slide", proven: false, patch: geo(3817, 2754, 2645, 800) },
+  { id: "nudgeUp", group: "slide", proven: false, patch: geo(3817, 2680, 2720, 800) },
+  { id: "nudgeDown", group: "slide", proven: false, patch: geo(3817, 2720, 2680, 800) },
+  { id: "arcBig", group: "arc", proven: false, patch: geo(233, 1801, 3600, 2500) },
+  { id: "arcBigBack", group: "arc", proven: false, patch: geo(233, 3600, 1801, 2500) },
+  { id: "quarterTop", group: "arc", proven: false, patch: geo(200, 1801, 2700) },
+  { id: "quarterTopBack", group: "arc", proven: false, patch: geo(200, 2700, 1801) },
+  { id: "glideLeft", group: "side", proven: false, patch: geo(300, 1801, 2100, 1500) },
+  { id: "glideRight", group: "side", proven: false, patch: geo(300, 2100, 1801, 1500) },
+  { id: "glideLeftFar", group: "side", proven: false, patch: geo(600, 1801, 2000, 1800) },
+  { id: "glideRightFar", group: "side", proven: false, patch: geo(600, 2000, 1801, 1800) },
+  { id: "straightLeft", group: "side", proven: false, patch: geo(8000, 1801, 1822, 1500) },
+  { id: "straightRight", group: "side", proven: false, patch: geo(8000, 1822, 1801, 1500) },
+  { id: "loopRise", group: "repeat", proven: false, patch: geo(3817, 2645, 2754, 2000, 0x89) },
+  { id: "loopSet", group: "repeat", proven: false, patch: geo(3817, 2754, 2645, 2000, 0x89) },
+  { id: "loopArc", group: "repeat", proven: false, patch: geo(150, 1801, 3600, 3000, 0x89) },
+  { id: "pulse", group: "repeat", proven: false, patch: geo(3817, 2680, 2720, 600, 0x89) },
 ] as const satisfies readonly {
   id: string;
-  group: "slide" | "arc";
+  group: "slide" | "arc" | "side" | "repeat";
   proven: boolean;
   patch: Partial<Anim>;
 }[];
