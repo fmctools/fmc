@@ -8,6 +8,7 @@ import { nextClip } from "../core/render/proc-scene";
 import type { Point } from "../core/render/canvas";
 import type { Doc } from "../core/document/doc";
 import { $doc, docLoaded } from "./doc.model";
+import { rightPanelSet } from "./ui.model";
 
 // ---- stores ----
 export const $sim = createStore<Sim>(defaultSim());
@@ -27,16 +28,28 @@ const answers = (doc: Doc | null, type: number) =>
   Boolean(doc?.screens.some((s) => hasProc(s.layers, type)));
 
 // ---- business logic ----
+// What the animated image (0x82, type 2) reads is the daylight %, so moving the clock or the sun
+// times replays its sweep, as waking the screen does. Harmless for a face without one.
+const MOVES_SUN = ["time", "sunrise", "sunset", "live"] as const;
+
 sample({
   clock: simPatched,
   source: $sim,
-  fn: (sim, patch) => ({ ...sim, ...patch }),
+  fn: (sim, patch) => ({
+    ...sim,
+    ...(MOVES_SUN.some((k) => k in patch) ? { wakeAt: Date.now() } : {}),
+    ...patch,
+  }),
   target: $sim,
 });
 sample({
   clock: overrideSet,
   source: $sim,
-  fn: (sim, { id, value }) => ({ ...sim, overrides: { ...sim.overrides, [id]: value } }),
+  fn: (sim, { id, value }) => ({
+    ...sim,
+    wakeAt: Date.now(),
+    overrides: { ...sim.overrides, [id]: value },
+  }),
   target: $sim,
 });
 // the source list follows the document: a new layer can introduce a source, deleting one can
@@ -74,5 +87,13 @@ sample({
   source: $sim,
   filter: (sim) => sim.clipAt !== null || sim.touch !== null,
   fn: (sim) => ({ ...sim, touch: null, clip: 0, clipAt: null }),
+  target: $sim,
+});
+// the timeline holds the canvas only while its tab is open (or until another face loads)
+sample({
+  clock: [rightPanelSet, docLoaded],
+  source: $sim,
+  filter: (sim, clock) => sim.scrub !== null && clock !== "anim",
+  fn: (sim) => ({ ...sim, scrub: null }),
   target: $sim,
 });

@@ -103,10 +103,12 @@ sample({
   },
   target: select,
 });
-// opening a layer's properties is what the user means by clicking it
+// opening a layer's properties is what the user means by clicking it — except on the Animation
+// tab, where picking a layer is how its list is used
 sample({
   clock: [select, selectToggled],
-  filter: Boolean,
+  source: $rightPanel,
+  filter: (panel, picked) => Boolean(picked) && panel !== "anim",
   fn: () => "props" as const,
   target: $rightPanel,
 });

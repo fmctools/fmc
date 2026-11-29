@@ -5,7 +5,7 @@
 // here is keyed by NodeId, which is what makes the layer identity survive an immutable update:
 // the old code compared node objects, so any rebuilt parent silently invalidated `sel`.
 import { hex, TAG, unhex } from "../format";
-import { PANELS, procOf, RINGS, type Proc } from "./proc";
+import { PANELS, procOf, RINGS, withAnimBody, animOf, type Anim, type Proc } from "./proc";
 import {
   framesOf,
   isPlaced,
@@ -386,4 +386,16 @@ export function usedAssets(doc: Doc) {
 
   doc.screens.forEach((s) => walk(s.layers));
   return out;
+}
+
+/** Change fields of a type 2 (animated) layer's 0x5c body; the rest of the body stays as found. */
+export function withAnim(doc: Doc, id: NodeId, patch: Partial<Anim>): Doc {
+  const l = findLayer(doc, id);
+
+  if (!l || !animOf(l)) return doc;
+  const extra = withAnimBody(l, patch);
+
+  return !extra || extra === (l as { extra?: unknown }).extra
+    ? doc
+    : patchLayer(doc, id, { extra } as Partial<Layer>);
 }

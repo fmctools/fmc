@@ -224,6 +224,11 @@ export interface Sim {
   /** The clip a tap started and when (type 5); no time = none played since it came to rest. */
   clip: number;
   clipAt: number | null;
+  /** When the screen last "woke", for the animated image (0x82 type 2); null = at rest. */
+  wakeAt: number | null;
+  /** The Animation tab's timeline: hold animated images at `ms` into the sweep, and at `value`
+   *  (0..100, null = what their source reads). null = follow the clock and the simulator. */
+  scrub: { ms: number; value: number | null } | null;
   // widget-slot (0x85) imgs[0] is an on-watch "tap to configure" placeholder — the real
   // device only draws it in its own edit mode, never during normal time-telling, so the
   // live sim skips it by default. This is an editor-only preview toggle, not real data.
@@ -290,6 +295,8 @@ export function defaultSim(): Sim {
     touch: null,
     clip: 0,
     clipAt: null,
+    wakeAt: null,
+    scrub: null,
     showSlotPlaceholders: false,
   };
 }
@@ -308,6 +315,8 @@ export const previewSim = (sim: Sim): Sim => ({
   touch: null,
   clip: 0,
   clipAt: null,
+  wakeAt: null,
+  scrub: null,
   overrides: {},
 });
 

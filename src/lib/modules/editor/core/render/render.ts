@@ -32,7 +32,8 @@ import {
 } from "./canvas";
 import { FULL_BLEED_R, drawProceduralArc, drawSector, hexRGB, progressFrac } from "./arc";
 import { CENTER, SCREEN } from "./screen";
-import { procOf } from "../document/proc";
+import { animOf, procOf } from "../document/proc";
+import { animPlace } from "./anim";
 import { drawProc } from "./proc";
 
 /** One layer drawn at a scale or angle it doesn't have yet — what a corner or rotate drag shows
@@ -308,7 +309,16 @@ function drawPicked(
     idx = ((v % frames.length) + frames.length) % frames.length;
   }
   const b = bmpOf(env.store, frames[idx]);
+  const anim = animOf(l);
 
+  if (anim && b) {
+    const { scrub, wakeAt } = env.sim;
+    const since = scrub ? scrub.ms : wakeAt === null ? Infinity : Date.now() - wakeAt;
+    const value = scrub?.value ?? idValue(source, env.sim, env.t);
+    const { dx, dy } = animPlace(anim, value, since);
+
+    return blit(env, l, b, x + dx, y + dy);
+  }
   return b ? blit(env, l, b, x, y) : null;
 }
 
