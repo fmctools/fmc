@@ -129,6 +129,7 @@
     watchFrameToggled,
     $rightPanel: rightPanel,
     rightPanelSet,
+    ANIMATION_TAB,
     $loading: loading,
   } = editorModel;
 
@@ -541,7 +542,7 @@
   ]);
   const panelItems = $derived([
     { value: "props", label: $t.properties },
-    { value: "anim", label: $t.animTab, disabled: !$doc },
+    ...(ANIMATION_TAB ? [{ value: "anim", label: $t.animTab, disabled: !$doc }] : []),
     { value: "sim", label: $t.simulator, disabled: !$doc },
   ]);
   const mobileTitle = $derived(
@@ -880,7 +881,7 @@
     {#if $doc}
       <!-- the three panels, as one floating pill over the canvas: each opens its sheet -->
       <div class="mobile-actions">
-        {#each [["tree", "account_tree", $t.tree], ["props", "tune", $t.propsShort], ["anim", "wb_twilight", $t.animTab], ["sim", "play_arrow", $t.simShort]] as [id, icon, label] (id)}
+        {#each [["tree", "account_tree", $t.tree], ["props", "tune", $t.propsShort], ...(ANIMATION_TAB ? [["anim", "wb_twilight", $t.animTab]] : []), ["sim", "play_arrow", $t.simShort]] as [id, icon, label] (id)}
           <button
             type="button"
             class="panel-btn type-label"

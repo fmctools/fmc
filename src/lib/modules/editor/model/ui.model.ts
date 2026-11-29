@@ -3,6 +3,12 @@
 import { createEvent, createStore, sample } from "effector";
 
 // ---- stores ----
+/** The Animation tab is for development builds only, for now: the effects move the layer, and an
+ *  object that is moved afterwards does not play as the preview shows it. Production builds
+ *  leave the tab out, and `rightPanelSet` refuses it there too.
+ *  ponytail: turn it on again (drop this flag) once a watch agrees with the preview. */
+export const ANIMATION_TAB: boolean = import.meta.env.DEV;
+
 /** Right-side panel tab. Driven by the `select` event rather than derived from the selection:
  *  the selection store also changes when a simulator tweak re-selects the same layer, and
  *  deriving would flip the tab back to Properties on every input. */
@@ -20,6 +26,7 @@ export const lockAspectToggled = createEvent();
 // ---- business logic ----
 sample({
   clock: rightPanelSet,
+  filter: (tab) => tab !== "anim" || ANIMATION_TAB,
   target: $rightPanel,
 });
 sample({
