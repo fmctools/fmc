@@ -42,3 +42,23 @@ export const testedKey = (tested: unknown): "hardware" | "emulator" | null =>
  */
 export const recordDevice = (device: unknown): string => String(device || DEFAULT_DEVICE);
 export const flashable = (device: unknown) => Object.hasOwn(BOARDS, recordDevice(device));
+
+export interface ReleaseNote {
+  /** "Stub 9" for the patched firmware, the App Loader's version otherwise. */
+  title: string;
+  /** Markdown. */
+  notes: string;
+}
+
+/**
+ * A record's `changelog` (`[{version, stub?, notes}]`, newest first; fmc_pocketbase
+ * 1755300000_firmware_changelog.js), the same list FMC Companion shows under What's new.
+ * Entries without notes are dropped; anything that isn't such a list reads as none.
+ */
+export const releaseNotes = (changelog: unknown): ReleaseNote[] =>
+  (Array.isArray(changelog) ? changelog : [])
+    .filter((e) => e && typeof e.notes === "string" && e.notes.trim())
+    .map((e) => ({
+      title: typeof e.stub === "number" && e.stub > 0 ? `Stub ${e.stub}` : String(e.version ?? ""),
+      notes: e.notes,
+    }));
