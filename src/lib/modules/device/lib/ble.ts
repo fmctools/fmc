@@ -34,6 +34,7 @@ import {
   planInstall,
   STATUS_NAMES,
   parseStubReply,
+  MODEL_WP3,
   STATUS_OK,
   STUB_SLOT,
   type Wp2Package,
@@ -1064,6 +1065,11 @@ export class Watch {
     const head = new Uint8Array(9),
       hv = new DataView(head.buffer);
 
+    const dataCmds =
+      state.stub.model === MODEL_WP3
+        ? ([CMD.stubDataWp3, CMD.stubDataWp3Rep] as const)
+        : ([CMD.stubData, CMD.stubDataRep] as const);
+
     head[0] = slot;
     hv.setUint32(1, data.length, true);
     hv.setUint32(5, crc32(data), true);
@@ -1076,7 +1082,7 @@ export class Watch {
 
       new DataView(req.buffer).setUint32(0, off, true);
       req.set(part, 4);
-      const r = await call(CMD.stubData, CMD.stubDataRep, req);
+      const r = await call(...dataCmds, req);
       const written = new DataView(r.buffer, r.byteOffset).getUint32(1, true);
 
       if (written !== off + part.length)

@@ -76,7 +76,7 @@ export const t = dict(
     firmwareTitle: (name: string | undefined, device: string) =>
       `${name ?? "Firmware"} — firmware for the ${device}`,
     onlyFor: (device: string) =>
-      `Only for the ${device}. FMC installs firmware on a Watch Pro 2 only, so this one is a download — and flashing it onto a Watch Pro 2 can brick it.`,
+      `Only for the ${device}. FMC can't install firmware on that watch, so this one is a download — and flashing it onto another watch can brick it.`,
     wrongWatch: (name: string, device: string) =>
       `The connected watch is “${name}”, and this firmware is for the ${device}. It can't be installed on this watch from here — download only.`,
     unnamed: "unnamed",
@@ -217,7 +217,7 @@ export const t = dict(
       tested: { hardware: "Проверено на часах", emulator: "Только эмулятор" },
       firmwareTitle: (name, device) => `${name ?? "Прошивка"} — прошивка для ${device}`,
       onlyFor: (device) =>
-        `Только для ${device}. FMC устанавливает прошивку только на Watch Pro 2, поэтому эту можно лишь скачать — а если прошить её на Watch Pro 2, часы могут превратиться в кирпич.`,
+        `Только для ${device}. FMC не умеет ставить прошивку на эти часы, поэтому эту можно лишь скачать — а если прошить её на другие часы, они могут превратиться в кирпич.`,
       wrongWatch: (name, device) =>
         `Подключены часы «${name}», а эта прошивка для ${device}. Отсюда её на эти часы не установить — только скачать.`,
       unnamed: "без имени",
@@ -356,7 +356,7 @@ export const t = dict(
       tested: { hardware: "Перевірено на годиннику", emulator: "Лише емулятор" },
       firmwareTitle: (name, device) => `${name ?? "Прошивка"} — прошивка для ${device}`,
       onlyFor: (device) =>
-        `Лише для ${device}. FMC встановлює прошивку лише на Watch Pro 2, тож цю можна тільки завантажити — а якщо прошити нею Watch Pro 2, годинник може перетворитися на цеглину.`,
+        `Лише для ${device}. FMC не вміє встановлювати прошивку на цей годинник, тож цю можна тільки завантажити — а якщо прошити нею інший годинник, він може перетворитися на цеглину.`,
       wrongWatch: (name, device) =>
         `Під'єднано годинник «${name}», а ця прошивка для ${device}. Звідси її на цей годинник не встановити — лише завантажити.`,
       unnamed: "без назви",
@@ -494,7 +494,7 @@ export const t = dict(
       tested: { hardware: "Probado en un reloj", emulator: "Solo emulador" },
       firmwareTitle: (name, device) => `${name ?? "Firmware"} — firmware para el ${device}`,
       onlyFor: (device) =>
-        `Solo para el ${device}. FMC solo instala firmware en un Watch Pro 2, así que este es solo para descargar, y flashearlo en un Watch Pro 2 puede dejarlo inservible.`,
+        `Solo para el ${device}. FMC no puede instalar firmware en ese reloj, así que este es solo para descargar, y flashearlo en otro reloj puede dejarlo inservible.`,
       wrongWatch: (name, device) =>
         `El reloj conectado es “${name}” y este firmware es para el ${device}. No se puede instalar en este reloj desde aquí, solo descargar.`,
       unnamed: "sin nombre",
@@ -630,7 +630,7 @@ export const t = dict(
       tested: { hardware: "घड़ी पर टेस्ट किया", emulator: "सिर्फ़ एमुलेटर" },
       firmwareTitle: (name, device) => `${name ?? "फ़र्मवेयर"} — ${device} के लिए फ़र्मवेयर`,
       onlyFor: (device) =>
-        `सिर्फ़ ${device} के लिए। FMC फ़र्मवेयर सिर्फ़ Watch Pro 2 पर इंस्टॉल करता है, इसलिए इसे सिर्फ़ डाउनलोड किया जा सकता है — और इसे Watch Pro 2 पर फ़्लैश करने से घड़ी हमेशा के लिए खराब हो सकती है।`,
+        `सिर्फ़ ${device} के लिए। FMC उस घड़ी पर फ़र्मवेयर इंस्टॉल नहीं कर सकता, इसलिए इसे सिर्फ़ डाउनलोड किया जा सकता है — और इसे किसी दूसरी घड़ी पर फ़्लैश करने से वह हमेशा के लिए खराब हो सकती है।`,
       wrongWatch: (name, device) =>
         `कनेक्टेड घड़ी “${name}” है, और यह फ़र्मवेयर ${device} के लिए है। इसे यहां से इस घड़ी पर इंस्टॉल नहीं किया जा सकता — सिर्फ़ डाउनलोड।`,
       unnamed: "बिना नाम",

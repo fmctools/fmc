@@ -15,11 +15,26 @@ export const STUB_SLOT = 0xfe;
 export const STATUS_OK = 0;
 export const STATUS_BAD_REQUEST = 1;
 
+// the stub's model (a 7th StubVersion byte; a Watch Pro 2 stub sends none) and the opcode it takes DATA on:
+// the Watch 3 Pro's stock firmware handles 0x90A2 itself (Do Not Disturb sync), so its stub listens on 0x90A9
+export const MODEL_WP2 = 1;
+export const MODEL_WP3 = 2;
+export const DATA_OPCODES: Record<number, number> = { [MODEL_WP2]: 0x90a2, [MODEL_WP3]: 0x90a9 };
+/** Package header byte 0x38: the model a loader is built for (0 Watch Pro 2, 2 Watch 3 Pro); 0 for every app. */
+export const LOADER_MODEL_OFFSET = 0x38;
+const LOADER_MODELS: Record<number, number> = { [MODEL_WP2]: 0, [MODEL_WP3]: 2 };
+const MODEL_NAMES: Record<number, string> = {
+  [MODEL_WP2]: "Watch Pro 2",
+  [MODEL_WP3]: "Watch 3 Pro",
+};
+
 export interface Wp2Stub {
   /** 1 for every stub from before the release was readable. */
   version: number;
   /** The highest package abi_minor it takes; unknown on stub 1. */
   abiMinor: number | null;
+  /** MODEL_WP2 or MODEL_WP3. */
+  model: number;
 }
 
 export interface Wp2Package {
@@ -61,9 +76,16 @@ export function parsePackageHeader(h: Uint8Array): Wp2Package | null {
 
 export function parseStubReply(r: Uint8Array): Wp2Stub {
   // an older stub reads 0xFE as a bad slot
-  if (r[0] === STATUS_BAD_REQUEST) return { version: 1, abiMinor: null };
-  if (r.length !== 6 || r[0] !== STATUS_OK) throw new Error("unexpected stub reply");
-  return { version: new DataView(r.buffer, r.byteOffset).getUint32(1, true), abiMinor: r[5] };
+  if (r[0] === STATUS_BAD_REQUEST) return { version: 1, abiMinor: null, model: MODEL_WP2 };
+  const model = r.length === 7 ? r[6] : MODEL_WP2;
+
+  if ((r.length !== 6 && r.length !== 7) || r[0] !== STATUS_OK || !(model in DATA_OPCODES))
+    throw new Error("unexpected stub reply");
+  return {
+    version: new DataView(r.buffer, r.byteOffset).getUint32(1, true),
+    abiMinor: r[5],
+    model,
+  };
 }
 
 /** Is the catalog's build the one on the watch? Same name, same image. */
@@ -120,8 +142,11 @@ export function planInstall(data: Uint8Array, state: Wp2State, crc32: (d: Uint8A
 
   let slot: number;
 
-  if (pkg.kind === 1) slot = LOADER_SLOT;
-  else if (pkg.kind === 0) {
+  if (pkg.kind === 1) {
+    if (data[LOADER_MODEL_OFFSET] !== LOADER_MODELS[state.stub.model])
+      fail(`it's an App Loader for another watch, not the ${MODEL_NAMES[state.stub.model]}`);
+    slot = LOADER_SLOT;
+  } else if (pkg.kind === 0) {
     const same = Object.entries(state.apps).find(([, p]) => p.name === pkg.name);
     const free = Array.from({ length: APP_SLOTS }, (_, i) => i).find((i) => !state.apps[i]);
 

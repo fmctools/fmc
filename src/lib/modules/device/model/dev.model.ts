@@ -4,7 +4,7 @@
 // "Install again" after a rebuild reads the file anew, no second pick.
 import { attach, createEffect, createEvent, createStore, sample } from "effector";
 import { reset } from "patronum";
-import { inspectOtaImage, OTA_DEVICE } from "../lib/ota-image";
+import { boardDevice, inspectOtaImage } from "../lib/ota-image";
 import { parsePackageHeader } from "../lib/wp2";
 import * as ble from "./ble.model";
 import { t } from "../i18n";
@@ -138,9 +138,9 @@ sample({
   clock: toWatch,
   source: $riskAccepted,
   filter: (accepted, { build }) => accepted && build.kind === "firmware",
-  // a local image has no record: it's for the one watch FMC flashes, and checkOtaTarget still
-  // matches its board to the watch on the line
-  fn: (_, { data }) => ({ image: data, device: OTA_DEVICE }),
+  // a local image has no record: it's for the watch its board names, and checkOtaTarget still
+  // matches that board to the watch on the line
+  fn: (_, { data }) => ({ image: data, device: boardDevice(inspectOtaImage(data).board) }),
   target: ble.firmwareFlashRequested,
 });
 
