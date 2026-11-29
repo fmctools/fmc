@@ -29,6 +29,7 @@ import {
   blankScreen,
   newGroup,
   newHand,
+  newAnimated,
   newImage,
   newNumber,
   newProgressLine,
@@ -69,6 +70,8 @@ export const numberAdded = createEvent();
 /** An image widget with no art yet: one transparent frame, replaced later by a dropped file or
  *  the font generator — for when the picture doesn't exist at add time. */
 export const imageAdded = createEvent();
+/** A Watch Pro 2 animated image (0x82, type 2), seeded from Sun Circle. */
+export const animatedAdded = createEvent();
 export const slotAdded = createEvent();
 /** A progress line: one pre-drawn frame per step of its source (see LINE_SOURCES). */
 export const progressLineAdded = createEvent<{ dir: "horizontal" | "vertical"; on: LineSource }>();
@@ -148,6 +151,23 @@ const addImageFx = attach({
       assets: new Map<ImageId, ImageAsset>([[id, { id, cf: r.cf, w: r.w, h: r.h, data: r.data }]]),
       cache: new Map<ImageId, ImageCache>([[id, { bitmap: r.bitmap }]]),
       layer: newImage([id]),
+    };
+  },
+});
+
+// One transparent 466x466 frame: the art comes later. cf 5, not Sun Circle's cf 4 — cf 4 has no
+// alpha, so a blank frame in it is an opaque black disc over the whole screen.
+const addAnimatedFx = attach({
+  source: $screen,
+  async effect(screen) {
+    const r = await blankFrame(466, 466);
+    const id = newImageId();
+
+    return {
+      screen,
+      assets: new Map<ImageId, ImageAsset>([[id, { id, cf: r.cf, w: r.w, h: r.h, data: r.data }]]),
+      cache: new Map<ImageId, ImageCache>([[id, { bitmap: r.bitmap }]]),
+      layer: newAnimated([id]),
     };
   },
 });
@@ -396,6 +416,10 @@ sample({
   target: addImageFx,
 });
 sample({
+  clock: animatedAdded,
+  target: addAnimatedFx,
+});
+sample({
   clock: slotAdded,
   target: addSlotFx,
 });
@@ -407,6 +431,7 @@ sample({
   clock: [
     addWidgetFx.doneData,
     addImageFx.doneData,
+    addAnimatedFx.doneData,
     addNumberFx.doneData,
     addSlotFx.doneData,
     addProgressLineFx.doneData,
@@ -421,6 +446,7 @@ sample({
   clock: [
     addWidgetFx.doneData,
     addImageFx.doneData,
+    addAnimatedFx.doneData,
     addNumberFx.doneData,
     addSlotFx.doneData,
     addProgressLineFx.doneData,
@@ -433,6 +459,7 @@ sample({
   clock: [
     addWidgetFx.doneData,
     addImageFx.doneData,
+    addAnimatedFx.doneData,
     addNumberFx.doneData,
     addSlotFx.doneData,
     addProgressLineFx.doneData,
@@ -610,6 +637,7 @@ sample({
   clock: [
     addWidgetFx.failData,
     addImageFx.failData,
+    addAnimatedFx.failData,
     addNumberFx.failData,
     glyphsFx.failData,
     addSlotFx.failData,

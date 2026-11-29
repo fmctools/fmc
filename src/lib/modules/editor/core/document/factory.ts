@@ -23,6 +23,7 @@ import {
   type WidgetMeta,
 } from "./doc";
 import { TAG, hex, unhex, type Resource } from "../format";
+import { ANIM_SEED } from "./proc";
 
 const META0: WidgetMeta = {
   w: 0,
@@ -49,6 +50,21 @@ export const newImage = (frames: readonly ImageId[]): ImageLayer => ({
   meta: META0,
   refType: 0x61,
   frames,
+});
+
+/** The animated image (0x82, type 2), seeded with Sun Circle's exact 0x5c body: a full-screen
+ *  466x466 layer that sweeps in on wake and stops where daylight % puts it. Starting from bytes a
+ *  Watch Pro 2 is known to play means a new layer is as safe as the stock one; edit from there. */
+export const newAnimated = (frames: readonly ImageId[]): ImageLayer => ({
+  ...base(),
+  tag: 0x82,
+  kind: "image",
+  x: 0,
+  y: 0,
+  meta: metaWith({ w: 466, h: 466, source: 0x82, max: 0x3c }),
+  refType: 1,
+  frames,
+  extra: [{ tag: TAG.proc, hex: ANIM_SEED }],
 });
 
 /** One frame per battery percent, 0..100: the image widget draws frames[value % count]. */

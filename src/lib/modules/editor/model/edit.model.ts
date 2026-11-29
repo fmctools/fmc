@@ -24,9 +24,11 @@ import {
   shiftLayer,
   siblingsOf,
   ungroup,
+  withAnim,
   withPanel,
   wrapInGroup,
 } from "../core/document/edits";
+import type { Anim } from "../core/document/proc";
 import { newCondition, newGroup } from "../core/document/factory";
 import { TIME_RING_RANGE, gaugeOnSource } from "../core/render/arc";
 import { FRAME_LABELS } from "../core/document/sources";
@@ -109,6 +111,8 @@ export const panelSet = createEvent<{ id: NodeId; panel: number }>();
 /** meta.source — the data a widget reads. Not a plain patch: value-indexed sources also fix the
  *  widget's frame count. */
 export const sourceIdSet = createEvent<{ id: NodeId; source: number }>();
+/** The Watch Pro 2 animated image's fields. Through `committed`, so a no-op keeps the undo step. */
+export const animPatched = createEvent<{ id: NodeId; patch: Partial<Anim> }>();
 /** A layer that was just created and should become the selection. Shared with create.model. */
 export const selectAdded = createEvent<{ added: NodeId }>();
 
@@ -279,6 +283,15 @@ sample({
         active: Math.min(l.active, l.metrics.length - 2),
       });
     },
+  }),
+  target: committed,
+});
+
+// committed doesn't check the lock (unlocking goes through it), so this edit does, as layerPatched
+sample({
+  clock: animPatched,
+  fn: ({ id, patch }) => ({
+    edit: (doc: Doc) => (findLayer(doc, id)?.locked ? doc : withAnim(doc, id, patch)),
   }),
   target: committed,
 });

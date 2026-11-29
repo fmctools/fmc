@@ -4,6 +4,7 @@
   import { Select } from "$lib/shared/components/select";
   import { Switch } from "$lib/shared/components/switch";
   import { Icon } from "$lib/shared/components/icon";
+  import { Button } from "$lib/shared/components/button";
   import {
     ACCENT_PALETTE,
     ID_METRIC,
@@ -106,6 +107,11 @@
         >{$t.slotPlaceholders}</button
       >
     </div>
+    <!-- replays the wake sweep of an animated image (0x82, type 2) -->
+    <Button size="small" kind="secondary" onClick={() => simPatched({ wakeAt: Date.now() })}>
+      <Icon name="wb_twilight" size={18} />
+      {$t.wakeScreen}
+    </Button>
     {#if $ids.some(({ id }) => id === 0x99)}
       <div>
         <span class="type-label muted-label">{$t.theme}</span>

@@ -34,6 +34,7 @@
     widgetAdded,
     numberAdded,
     imageAdded,
+    animatedAdded,
     deleteRequested,
     duplicateRequested,
     copyRequested,
@@ -294,6 +295,11 @@
       <MenuItem onClick={() => imageAdded()}>
         <Icon name="image" size={22} />
         {$t.emptyImage}
+      </MenuItem>
+      <!-- a Watch Pro 2 animated image, from Sun Circle's proven bytes; art comes later -->
+      <MenuItem onClick={() => animatedAdded()}>
+        <Icon name="wb_twilight" size={22} />
+        {$t.animatedLayer}
       </MenuItem>
       <!-- ten blank frames: the art comes from the inspector, either "regenerate from a font"
            or a PNG dropped on a single frame — no ten-file picker any more -->
