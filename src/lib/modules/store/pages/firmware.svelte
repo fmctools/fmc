@@ -87,7 +87,8 @@
   const deviceName = $derived(DEVICES.find((d) => d.value === device)?.label ?? device);
   // another watch's image: FMC only downloads it, the Install button isn't there to press
   const ota = $derived(flashable(device));
-  const notes = $derived(releaseNotes(fw?.changelog));
+  // newest first, so the head is the current version's; older ones live in FMC Companion
+  const note = $derived(releaseNotes(fw?.changelog)[0]);
   const stats = $derived(
     fw
       ? [
@@ -235,17 +236,14 @@
         </p>
       </section>
 
-      {#if notes.length}
-        <!-- the record's changelog, newest first: what FMC Companion shows under What's new -->
-        <section class="whats-new">
-          <h2 class="type-heading">{$t.whatsNew}</h2>
-          {#each notes as note, i (i)}
-            <article>
-              <h3 class="type-subtitle">{note.title}</h3>
-              <Prose source={note.notes} />
-            </article>
-          {/each}
-        </section>
+      {#if note}
+        <!-- the changelog's newest entry, the release this record ships, folded like Details -->
+        <details class="more">
+          <summary class="type-subtitle">{$t.whatsNew} · {note.title}</summary>
+          <div class="more-body">
+            <Prose source={note.notes} />
+          </div>
+        </details>
       {/if}
 
       <details class="more">
@@ -444,16 +442,6 @@
     summary {
       padding: 0.875rem 0;
       cursor: pointer;
-    }
-  }
-  .whats-new {
-    display: flex;
-    flex-direction: column;
-    gap: 0.875rem;
-
-    h2,
-    h3 {
-      margin: 0 0 0.25rem;
     }
   }
   .more-body {
