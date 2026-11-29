@@ -17,7 +17,7 @@ import {
   procOf,
 } from "../src/lib/modules/editor/core/document/proc";
 import { withAnim } from "../src/lib/modules/editor/core/document/edits";
-import { animPlace, orbitAt } from "../src/lib/modules/editor/core/render/anim";
+import { animPlace, FRAME_MS, orbitAt } from "../src/lib/modules/editor/core/render/anim";
 import { newAnimated } from "../src/lib/modules/editor/core/document/factory";
 
 const SUN = "0200d007efff000000000000550ac20ae90ee90e8800000000";
@@ -140,6 +140,32 @@ test("animPlace gives Sun Circle's firmware positions at values 0, 50 and 100", 
   // 100 and anything past 99 is the full range; a layer with no source is too
   expect(animPlace(a, 150, Infinity)).toEqual(animPlace(a, 100, Infinity));
   expect(animPlace(a, null, Infinity)).toEqual(animPlace(a, 100, Infinity));
+});
+
+// The firmware's timer callback (0x100DF2EC) run in an emulator on Sun Circle's body, duration 2000:
+// per callback number, the step counter k and the (x, y) it set. The first 12 callbacks set
+// nothing. One callback is one FRAME_MS here, so callback c is read at c * FRAME_MS + 1 ms.
+test.each([
+  ["type2_sweep_suncircle_v100.csv", 100],
+  ["type2_sweep_suncircle_v50.csv", 50],
+])("animPlace reproduces the firmware's sweep, step by step, in %s", (file, value) => {
+  const { doc } = fromLegacy(parseBin(readFileSync(FILE)));
+  const a = animOf(anims(doc).find((l) => bodyOf(l) === SUN)!)!;
+  const lines = readFileSync(`tests/__fixtures__/${file}`, "utf8").trim().split("\n").slice(1);
+  const wrong: string[] = [];
+
+  expect(lines.length).toBe(125);
+  for (const line of lines) {
+    const [c, , x, y] = line.split(",");
+    const got = animPlace(a, value, Number(c) * FRAME_MS + 1);
+    // before the 13th callback nothing is set: the image sits where it was created
+    const want = x === "" ? animPlace(a, value, 0) : { dx: Number(x), dy: Number(y) };
+
+    if (got.dx !== want.dx || got.dy !== want.dy) {
+      wrong.push(`${c}: got ${got.dx},${got.dy} want ${want.dx},${want.dy}`);
+    }
+  }
+  expect(wrong).toEqual([]);
 });
 
 test("animPlace: the wake sweep starts at the start angle, runs linearly and ends at the value", () => {
