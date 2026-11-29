@@ -164,3 +164,96 @@ export function animIssues(a: Anim): AnimIssue[] {
   if (a.raw16 < 0 || a.raw16 > 8000 || Math.abs(a.raw4 + 2 * a.raw16) > 32767) out.push("radius");
   return out;
 }
+
+/** What the simple controls may produce. Tighter than what the firmware reads: the angle range is
+ *  the one its position code acts on (180 < a <= 360, in tenths 1801..3600), and the duration
+ *  stays well inside a u16 and above the 18 ms floor below which it does not animate. The raw
+ *  fields can still go past these; the simple controls cannot. */
+export const ANIM_LIMITS = {
+  durationMin: 100,
+  durationMax: 10_000,
+  angleMin: 1801,
+  angleMax: 3600,
+} as const;
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(v)));
+
+/** A patch with its duration and angles forced into ANIM_LIMITS. */
+export function safeAnim(patch: Partial<Anim>): Partial<Anim> {
+  const out = { ...patch };
+  const { durationMin, durationMax, angleMin, angleMax } = ANIM_LIMITS;
+
+  if (out.duration !== undefined) out.duration = clamp(out.duration, durationMin, durationMax);
+  if (out.start !== undefined) out.start = clamp(out.start, angleMin, angleMax);
+  if (out.end !== undefined) out.end = clamp(out.end, angleMin, angleMax);
+  return out;
+}
+
+/** Bit 0 of the flags repeats the sweep (read from the firmware; 0x89 is not yet tried on a watch). */
+export const animLoops = (a: Anim) => (a.flags & 1) === 1;
+
+/** True when the angle grows from value 0 to value 100: Sun Circle's sun (2645 -> 2754), the one
+ *  that rises. False for its moon, which has the two angles swapped. */
+export const animRises = (a: Anim) => a.start <= a.end;
+
+/** Ready-made effects: whole geometries, every one a position the ported firmware math (anim.ts)
+ *  reaches. `proven` marks the two that are Sun Circle's own bytes, which play on a Watch Pro 2;
+ *  the others only change values the firmware reads (angles, radius, offset, duration) and are
+ *  unproven until the watch tests are back. The arcs use a small radius: from 180 to 360 degrees
+ *  the image goes round half a circle of that radius, bulging left by R, (0, R) -> (-R, 0) ->
+ *  (0, -R) relative to where it is placed; Sun Circle's radius of 3817 makes the same path a
+ *  nearly straight vertical slide.
+ *  ponytail: grow this list from tests on a watch, not from the firmware reading alone. */
+const geo = (R: number, start: number, end: number, duration = 2000) => ({
+  duration,
+  start,
+  end,
+  raw4: R === 3817 ? -17 : -R,
+  raw6: 0,
+  raw8: 0,
+  raw10: 0,
+  raw16: R,
+  raw18: R,
+  flags: 0x88,
+});
+
+export const ANIM_PRESETS = [
+  { id: "rise", group: "slide", proven: true, patch: geo(3817, 2645, 2754) },
+  { id: "set", group: "slide", proven: true, patch: geo(3817, 2754, 2645) },
+  { id: "riseSlow", group: "slide", proven: false, patch: geo(3817, 2645, 2754, 4000) },
+  { id: "setSlow", group: "slide", proven: false, patch: geo(3817, 2754, 2645, 4000) },
+  { id: "arcUp", group: "arc", proven: false, patch: geo(150, 1801, 3600) },
+  { id: "arcDown", group: "arc", proven: false, patch: geo(150, 3600, 1801) },
+  { id: "arcSmall", group: "arc", proven: false, patch: geo(80, 1801, 3600, 1500) },
+  { id: "quarterUp", group: "arc", proven: false, patch: geo(200, 2700, 3600) },
+  { id: "quarterDown", group: "arc", proven: false, patch: geo(200, 3600, 2700) },
+  { id: "dropLong", group: "slide", proven: false, patch: geo(3817, 2600, 2800, 3000) },
+] as const satisfies readonly {
+  id: string;
+  group: "slide" | "arc";
+  proven: boolean;
+  patch: Partial<Anim>;
+}[];
+
+export type AnimPresetId = (typeof ANIM_PRESETS)[number]["id"];
+
+/** The preset an animation currently matches on every field a preset sets, if any. */
+export const presetOf = (a: Anim): AnimPresetId | null =>
+  ANIM_PRESETS.find((p) =>
+    (Object.keys(p.patch) as (keyof typeof p.patch)[]).every((k) => p.patch[k] === a[k]),
+  )?.id ?? null;
+
+/** Sun Circle's sun, field by field: `encodeAnim(STOCK_ANIM)` is ANIM_SEED. What "reset" goes back to. */
+export const STOCK_ANIM: Anim = {
+  duration: 2000,
+  raw4: -17,
+  raw6: 0,
+  raw8: 0,
+  raw10: 0,
+  start: 2645,
+  end: 2754,
+  raw16: 3817,
+  raw18: 3817,
+  flags: 0x88,
+  tail: [0, 0, 0, 0],
+};

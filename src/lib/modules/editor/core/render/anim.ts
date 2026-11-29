@@ -119,3 +119,21 @@ export function animPlace(a: Anim, value: number | null, sinceWake: number): Ani
   }
   return orbitAtDeg(a, degAt(0)) ?? initial;
 }
+
+/** Where the image goes between value 0 and value 100 at full sweep: the firmware's position at
+ *  `steps` + 1 evenly spaced angles from the start to the end angle, relative to the layer's place.
+ *  Angles the watch ignores are left out, as it leaves the image where it was. Empty unless the
+ *  flags orbit. A picture of the motion, not of its timing. */
+export function animPath(a: Anim, steps = 48): AnimPlace[] {
+  if ((a.flags & 0x88) !== 0x88) return [];
+  const out: AnimPlace[] = [];
+  const s = wrap(a.start);
+  const e = wrap(a.end);
+
+  for (let i = 0; i <= steps; i++) {
+    const p = orbitAt(a, s + Math.trunc(((e - s) * i) / steps));
+
+    if (p) out.push(p);
+  }
+  return out;
+}

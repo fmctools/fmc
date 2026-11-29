@@ -204,3 +204,129 @@ test("animIssues is quiet for Sun Circle and names what the firmware report warn
   expect(animIssues({ ...a, start: 900 })).toContain("angle");
   expect(animIssues({ ...a, raw16: 30000 })).toContain("radius");
 });
+
+// ---- the simple controls and the guarantee behind them ----
+import {
+  ANIM_LIMITS,
+  ANIM_PRESETS,
+  ANIM_SEED,
+  STOCK_ANIM,
+  presetOf,
+  safeAnim,
+  animLoops,
+  animRises,
+} from "../src/lib/modules/editor/core/document/proc";
+import { assertWatchCompat, procWidgets } from "../src/lib/modules/editor/core/format/compat";
+
+const MOON = "0200d007efff000000000000c20a550ae90ee90e8800000000";
+
+test("STOCK_ANIM is Sun Circle's sun, byte for byte", () => {
+  expect(hex(encodeAnim(STOCK_ANIM))).toBe(ANIM_SEED);
+});
+
+test("the proven presets are the stock sun and moon bytes; none raises a warning", () => {
+  const sun = { ...STOCK_ANIM, ...ANIM_PRESETS.find((p) => p.id === "rise")!.patch };
+  const moon = { ...STOCK_ANIM, ...ANIM_PRESETS.find((p) => p.id === "set")!.patch };
+
+  expect(hex(encodeAnim(sun))).toBe(SUN);
+  expect(hex(encodeAnim(moon))).toBe(MOON);
+  expect(ANIM_PRESETS.filter((p) => p.proven).map((p) => p.id)).toEqual(["rise", "set"]);
+  for (const p of ANIM_PRESETS) {
+    expect(animIssues({ ...STOCK_ANIM, ...p.patch })).toEqual([]);
+    expect(presetOf({ ...STOCK_ANIM, ...p.patch })).toBe(p.id);
+  }
+  expect(animRises(sun)).toBe(true);
+  expect(animRises(moon)).toBe(false);
+  expect(animLoops(STOCK_ANIM)).toBe(false);
+  expect(animLoops({ ...STOCK_ANIM, flags: 0x89 })).toBe(true);
+});
+
+test("safeAnim keeps duration and angles inside what the firmware acts on", () => {
+  expect(safeAnim({ duration: 5, start: -50, end: 99999 })).toEqual({
+    duration: ANIM_LIMITS.durationMin,
+    start: ANIM_LIMITS.angleMin,
+    end: ANIM_LIMITS.angleMax,
+  });
+  expect(safeAnim({ duration: 70000 }).duration).toBe(ANIM_LIMITS.durationMax);
+  expect(safeAnim({ raw4: 12345 })).toEqual({ raw4: 12345 });
+  for (const v of [-40000, -1, 0, 1800, 1801, 2700, 3600, 3601, 40000]) {
+    const s = safeAnim({ start: v, end: v, duration: v });
+
+    expect(animIssues({ ...STOCK_ANIM, ...s })).toEqual([]);
+  }
+});
+
+test("no animation edit can change the widget type, whatever the values", async () => {
+  const { doc } = fromLegacy(parseBin(readFileSync(FILE)));
+  const ids = anims(doc).map((l) => l.id);
+  // a small deterministic generator, so a failure reproduces
+  let seed = 12345;
+  const rnd = (n: number) => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n) - (n >> 1);
+
+  for (let i = 0; i < 200; i++) {
+    let next = doc;
+    const patch = {
+      duration: rnd(131072),
+      raw4: rnd(65536),
+      raw6: rnd(65536),
+      raw8: rnd(65536),
+      raw10: rnd(65536),
+      start: rnd(65536),
+      end: rnd(65536),
+      raw16: rnd(65536),
+      raw18: rnd(65536),
+      flags: rnd(512),
+    };
+
+    for (const id of ids) next = withAnim(next, id, patch);
+    const bin = buildBin(toLegacy(next));
+
+    // the firmware's own reading of the file: every widget is type 2, which its table holds
+    expect(procWidgets(bin).map((w) => w.type)).toEqual(ids.map(() => 2));
+    // and the install gate, as flashFx runs it, lets it through
+    await assertWatchCompat(bin, "watch_pro_2", async () => null);
+    for (const l of anims(next)) expect(encodeAnim(animOf(l)!).length).toBeGreaterThanOrEqual(21);
+  }
+});
+
+import { animPath } from "../src/lib/modules/editor/core/render/anim";
+
+test("every preset is a valid, orbiting, type 2 body whose path the firmware math can draw", async () => {
+  const { doc } = fromLegacy(parseBin(readFileSync(FILE)));
+  const ids = anims(doc).map((l) => l.id);
+
+  for (const p of ANIM_PRESETS) {
+    const a = { ...STOCK_ANIM, ...p.patch };
+
+    expect(animIssues(a)).toEqual([]);
+    expect(a.flags).toBe(0x88);
+    expect(animPath(a).length).toBe(49);
+    // the install gate lets a face with that preset through, on every animated layer
+    let next = doc;
+
+    for (const id of ids) next = withAnim(next, id, safeAnim(p.patch));
+    await assertWatchCompat(buildBin(toLegacy(next)), "watch_pro_2", async () => null);
+    expect(anims(next).map((l) => presetOf(animOf(l)!))).toEqual(ids.map(() => p.id));
+  }
+});
+
+test("the stock slide and the arcs land where the firmware's formulas put them", () => {
+  const at = (id: string) =>
+    animPath({ ...STOCK_ANIM, ...ANIM_PRESETS.find((p) => p.id === id)!.patch });
+  const rise = at("rise");
+
+  // the firmware's own output for Sun Circle (2645 -> (1, 368), 2754 -> (0, -359))
+  expect(rise[0]).toEqual({ dx: 1, dy: 368 });
+  expect(rise.at(-1)).toEqual({ dx: 0, dy: -359 });
+
+  const arc = at("arcUp");
+
+  // 180.1 deg is the start of the half circle (150 cos 0.1deg = 149.99, truncated to 149), 270 its
+  // middle, 360 its end
+  expect(arc[0]).toEqual({ dx: 0, dy: 149 });
+  expect(arc[24]).toEqual({ dx: -150, dy: 0 });
+  expect(arc.at(-1)).toEqual({ dx: 0, dy: -150 });
+  expect(at("arcDown")[0]).toEqual({ dx: 0, dy: -150 });
+  expect(at("quarterUp")[0]).toEqual({ dx: -200, dy: 0 });
+  expect(at("quarterUp").at(-1)).toEqual({ dx: 0, dy: -200 });
+});
