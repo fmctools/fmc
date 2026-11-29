@@ -20,13 +20,15 @@
     animRises,
     presetOf,
     safeAnim,
-    withAnimBody,
     type Anim,
   } from "../../core/document/proc";
   import type { Layer } from "../../core/document/doc";
   import { animPath } from "../../core/render/anim";
+  import { editorModel } from "../../model";
   import { t } from "../../i18n-inspector";
-  import { num, set } from "./patch";
+  import { num } from "./patch";
+
+  const { animPatched } = editorModel;
 
   const { layer }: { layer: Layer } = $props();
   const anim = $derived(animOf(layer));
@@ -70,11 +72,7 @@
   // bumped after a clamped write, so a field that landed on the value it already had is redrawn
   let shown = $state(0);
 
-  const put = (patch: Partial<Anim>) => {
-    const extra = withAnimBody(layer, patch);
-
-    if (extra) set(layer.id, { extra } as Partial<Layer>);
-  };
+  const put = (patch: Partial<Anim>) => animPatched({ id: layer.id, patch });
   // the simple controls go through safeAnim; the advanced fields write what they are given
   const putSafe = (patch: Partial<Anim>) => put(safeAnim(patch));
   // tenths of a degree on file, degrees on screen
@@ -142,7 +140,7 @@
         points={path.map((p) => `${p.dx},${p.dy}`).join(" ")}
         fill="none"
         stroke="currentColor"
-        stroke-width={view.size / 60}
+        stroke-width="2"
         stroke-linecap="round"
         stroke-linejoin="round"
         vector-effect="non-scaling-stroke"

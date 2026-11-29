@@ -36,6 +36,8 @@ export interface AnimPlace {
 
 export const FRAME_MS = 18;
 const DELAY_TICKS = 12;
+/** ms after wake at which the motion has run its last step: the start delay plus every step. */
+export const animEndMs = (a: Anim) => (Math.floor(a.duration / FRAME_MS) + DELAY_TICKS) * FRAME_MS;
 const PI = 3.14; // the firmware's own constant, a double
 
 const f32 = Math.fround;

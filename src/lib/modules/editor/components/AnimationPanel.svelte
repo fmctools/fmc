@@ -6,42 +6,44 @@
   import { Slider } from "$lib/shared/components/slider";
   import { Button } from "$lib/shared/components/button";
   import { Icon } from "$lib/shared/components/icon";
-  import { animatedIn, animOf } from "../core/document/proc";
+  import { animOf } from "../core/document/proc";
+  import { animEndMs } from "../core/render/anim";
   import { editorModel } from "../model";
   import { t, sourceName } from "../i18n-inspector";
   import Animation from "./props/animation.svelte";
 
   const {
-    $doc: doc,
-    $screen: screen,
-    $selected: selected,
+    $animLayers: layers,
+    $animCurrent: current,
+    $animValue: value,
     $sim: sim,
     select,
     simPatched,
+    animPanelClosed,
   } = editorModel;
 
-  const layers = $derived(animatedIn($doc?.screens.find((s) => s.kind === $screen)?.layers ?? []));
-  // the selected layer if it is one of them, else the first
-  const current = $derived(layers.find((l) => l.id === $selected[0]?.id) ?? layers[0] ?? null);
-  const anim = $derived(current ? animOf(current) : null);
+  const anim = $derived($current ? animOf($current) : null);
+  const end = $derived(anim ? animEndMs(anim) : 0);
   const scrub = $derived($sim.scrub);
+
+  // the phone's sheet closes without a rightPanelSet: let go of the canvas on the way out
+  $effect(() => () => animPanelClosed());
 
   const play = () => simPatched({ wakeAt: Date.now(), scrub: null });
   const follow = () => simPatched({ scrub: null });
   const at = (ms: number) => simPatched({ scrub: { ms, value: scrub?.value ?? null } });
-  const valueAt = (value: number) =>
-    simPatched({ scrub: { ms: scrub?.ms ?? anim?.duration ?? 0, value } });
+  const valueAt = (v: number) => simPatched({ scrub: { ms: scrub?.ms ?? end, value: v } });
 </script>
 
 <div class="panel type-small" data-dense>
   <PanelSection title={$t.animLayers}>
-    {#if layers.length}
+    {#if $layers.length}
       <div class="list">
-        {#each layers as l (l.id)}
+        {#each $layers as l (l.id)}
           <button
             type="button"
             class="item type-small"
-            class:on={l.id === current?.id}
+            class:on={l.id === $current?.id}
             onclick={() => select(l.id)}
           >
             <Icon name="wb_twilight" size={18} />
@@ -56,7 +58,7 @@
     {/if}
   </PanelSection>
 
-  {#if current && anim}
+  {#if $current && anim}
     <PanelSection title={$t.animTimeline}>
       <div class="row">
         <Button size="small" kind="secondary" onClick={play}>
@@ -69,18 +71,19 @@
         </Button>
       </div>
       <span class="type-label muted-label">{$t.animAt}</span>
-      <Slider
-        min={0}
-        max={Math.max(anim.duration, 1)}
-        step={10}
-        value={scrub?.ms ?? anim.duration}
-        onInput={at}
-      />
-      <span class="type-label muted-label">{$t.animValue}</span>
-      <Slider min={0} max={100} step={1} value={scrub?.value ?? 0} onInput={valueAt} />
+      <Slider min={0} max={Math.max(end, 1)} step={10} value={scrub?.ms ?? end} onInput={at} />
+      {#if $value !== null}
+        <span class="type-label muted-label">{$t.animValue}</span>
+        <Slider min={0} max={100} step={1} value={$value} onInput={valueAt} />
+      {/if}
     </PanelSection>
     <PanelSection title={$t.animSettings}>
-      <Animation layer={current} />
+      <fieldset class="fields" disabled={Boolean($current.locked)}>
+        {#if $current.locked}
+          <p class="type-caption hint-xs">{$t.locked}</p>
+        {/if}
+        <Animation layer={$current} />
+      </fieldset>
     </PanelSection>
   {/if}
 </div>
@@ -91,6 +94,12 @@
 
     display: flex;
     flex-direction: column;
+  }
+  .fields {
+    display: contents;
+    border: none;
+    margin: 0;
+    padding: 0;
   }
   .row {
     display: flex;

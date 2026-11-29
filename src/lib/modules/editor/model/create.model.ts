@@ -155,11 +155,12 @@ const addImageFx = attach({
   },
 });
 
-// One transparent 466x466 frame (cf 4, as Sun Circle's): the art comes later.
+// One transparent 466x466 frame: the art comes later. cf 5, not Sun Circle's cf 4 — cf 4 has no
+// alpha, so a blank frame in it is an opaque black disc over the whole screen.
 const addAnimatedFx = attach({
   source: $screen,
   async effect(screen) {
-    const r = await blankFrame(466, 466, 4);
+    const r = await blankFrame(466, 466);
     const id = newImageId();
 
     return {

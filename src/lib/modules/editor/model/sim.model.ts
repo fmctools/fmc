@@ -1,9 +1,10 @@
 // The simulator: the fake watch state the canvas renders against (time, steps, accent colour)
 // plus the list of data sources the current document actually reads, which is what the panel
 // offers to override.
-import { createEvent, createStore, sample } from "effector";
-import { collectIdsDoc, defaultSim, type Sim } from "../core/document/sources";
-import { CLIPS, hasProc, RINGS } from "../core/document/proc";
+import { combine, createEvent, createStore, sample } from "effector";
+import { collectIdsDoc, defaultSim, idValue, timeParts, type Sim } from "../core/document/sources";
+import { CLIPS, animatedIn, hasProc, RINGS } from "../core/document/proc";
+import { $screen, $selected } from "./selection.model";
 import { nextClip } from "../core/render/proc-scene";
 import type { Point } from "../core/render/canvas";
 import type { Doc } from "../core/document/doc";
@@ -15,8 +16,28 @@ export const $sim = createStore<Sim>(defaultSim());
 /** Every data source appearing in the document, with the max its widget declares. */
 export const $ids = createStore<{ id: number; max: number }[]>([]);
 
+/** The Animation tab's layers: every animated image on the screen being edited. */
+export const $animLayers = combine($doc, $screen, (doc, screen) =>
+  animatedIn(doc?.screens.find((s) => s.kind === screen)?.layers ?? []),
+);
+/** The one the tab edits: the selected layer if it is animated, else the first. */
+export const $animCurrent = combine(
+  $animLayers,
+  $selected,
+  (layers, sel) => layers.find((l) => l.id === sel[0]?.id) ?? layers[0] ?? null,
+);
+/** The value the canvas animates the current layer to: the timeline's, else its source's
+ *  (null for source 0, which always runs the full sweep). */
+export const $animValue = combine($animCurrent, $sim, (l, sim) => {
+  const source = l?.kind === "image" ? l.meta.source : 0;
+
+  return source ? (sim.scrub?.value ?? idValue(source, sim, timeParts(sim))) : null;
+});
+
 // ---- events ----
 export const simPatched = createEvent<Partial<Sim>>();
+/** The Animation tab went away (the phone's sheet closes without touching rightPanelSet). */
+export const animPanelClosed = createEvent();
 export const overrideSet = createEvent<{ id: number; value: number | string }>();
 /** A finger on the preview, for the widgets that answer one (types 4 and 5). */
 export const watchPressed = createEvent<Point>();
@@ -91,7 +112,7 @@ sample({
 });
 // the timeline holds the canvas only while its tab is open (or until another face loads)
 sample({
-  clock: [rightPanelSet, docLoaded],
+  clock: [rightPanelSet, docLoaded, animPanelClosed],
   source: $sim,
   filter: (sim, clock) => sim.scrub !== null && clock !== "anim",
   fn: (sim) => ({ ...sim, scrub: null }),

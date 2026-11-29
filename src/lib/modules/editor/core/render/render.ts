@@ -314,7 +314,8 @@ function drawPicked(
   if (anim && b) {
     const { scrub, wakeAt } = env.sim;
     const since = scrub ? scrub.ms : wakeAt === null ? Infinity : Date.now() - wakeAt;
-    const value = scrub?.value ?? (source ? idValue(source, env.sim, env.t) : null);
+    // source 0 always runs the full sweep on the watch, whatever the timeline says
+    const value = source ? (scrub?.value ?? idValue(source, env.sim, env.t)) : null;
     const { dx, dy } = animPlace(anim, value, since);
 
     return blit(env, l, b, x + dx, y + dy);

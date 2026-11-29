@@ -17,7 +17,12 @@ import {
   procOf,
 } from "../src/lib/modules/editor/core/document/proc";
 import { withAnim } from "../src/lib/modules/editor/core/document/edits";
-import { animPlace, FRAME_MS, orbitAt } from "../src/lib/modules/editor/core/render/anim";
+import {
+  animEndMs,
+  animPlace,
+  FRAME_MS,
+  orbitAt,
+} from "../src/lib/modules/editor/core/render/anim";
 import { newAnimated } from "../src/lib/modules/editor/core/document/factory";
 
 const SUN = "0200d007efff000000000000550ac20ae90ee90e8800000000";
@@ -140,6 +145,14 @@ test("animPlace gives Sun Circle's firmware positions at values 0, 50 and 100", 
   // 100 and anything past 99 is the full range; a layer with no source is too
   expect(animPlace(a, 150, Infinity)).toEqual(animPlace(a, 100, Infinity));
   expect(animPlace(a, null, Infinity)).toEqual(animPlace(a, 100, Infinity));
+});
+
+test("the timeline's end (animEndMs) is where the motion rests, its duration is not", () => {
+  const { doc } = fromLegacy(parseBin(readFileSync(FILE)));
+  const a = animOf(anims(doc).find((l) => bodyOf(l) === SUN)!)!;
+
+  expect(animPlace(a, 100, animEndMs(a))).toEqual(animPlace(a, 100, Infinity));
+  expect(animPlace(a, 100, a.duration)).not.toEqual(animPlace(a, 100, Infinity));
 });
 
 // The firmware's timer callback (0x100DF2EC) run in an emulator on Sun Circle's body, duration 2000:
