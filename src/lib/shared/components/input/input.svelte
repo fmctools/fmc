@@ -13,6 +13,7 @@
     max?: number | string;
     step?: number | string;
     label?: string;
+    ariaLabel?: string;
     unit?: string;
     onInput?: (value: string) => void;
     onChange?: (value: string) => void;
@@ -31,6 +32,7 @@
     max,
     step,
     label,
+    ariaLabel,
     unit,
     onInput,
     onChange,
@@ -44,6 +46,7 @@
     class="type-body"
     type={type ?? "text"}
     {placeholder}
+    aria-label={ariaLabel}
     {disabled}
     {required}
     {name}

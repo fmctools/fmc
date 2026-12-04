@@ -11,6 +11,8 @@ import { flashable, isLoader, recordDevice } from "../lib/firmware";
 import { watchDevice } from "$lib/modules/device/lib/ota-image";
 import * as storeApi from "./store.api";
 import { t } from "../i18n";
+import { $appsView, selectApps } from "./apps-view.model";
+export { $appsView, appsViewPatched } from "./apps-view.model";
 
 type StoreDict = StoreValue<typeof t>;
 
@@ -84,6 +86,7 @@ const apps = shelf(storeApi.loadAppsFx, storeApi.loadAppFx);
 const firmwares = shelf(storeApi.loadFirmwaresFx, storeApi.loadFirmwareFx);
 
 export const $apps = apps.$list;
+export const $shownApps = combine($apps, $appsView, (apps, view) => selectApps(apps, view));
 export const $app = apps.$one;
 export const $appsLoading = storeApi.loadAppsFx.pending;
 export const $appLoading = storeApi.loadAppFx.pending;
