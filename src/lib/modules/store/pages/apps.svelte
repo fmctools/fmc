@@ -1,5 +1,12 @@
 <script lang="ts">
-  // The Apps shelf: installable .wp2app packages for the Watch Pro 2.
+  // The Apps shelf: installable .wp2app packages, filtered by catalog device.
+  import { tick } from "svelte";
+  import { fade } from "svelte/transition";
+  import { SearchInput } from "$lib/shared/components/search-input";
+  import { Menu, MenuItem } from "$lib/shared/components/menu";
+  import { DEVICES } from "$lib/modules/market/lib/devices";
+  import { t as filtersText } from "$lib/modules/market/i18n";
+  import type { AppSort } from "../model/apps-view.model";
   import { Text } from "$lib/shared/components/text";
   import { Badge } from "$lib/shared/components/badge";
   import { Icon } from "$lib/shared/components/icon";
@@ -14,6 +21,9 @@
 
   const {
     $apps: apps,
+    $appsView: appsView,
+    $shownApps: shown,
+    appsViewPatched,
     $appsLoading: loading,
     $storeErr: storeErr,
     $appsOnWatch: onWatch,
@@ -21,13 +31,116 @@
   } = storeModel;
 
   appsRequested();
+  const filters = $derived([
+    {
+      id: "device",
+      name: $filtersText.device,
+      value: $appsView.device,
+      options: [
+        { value: "", label: $filtersText.allDevices },
+        ...DEVICES.filter((d) => d.value === "watch_pro_2" || d.value === "watch_3_pro"),
+      ],
+      pick: (device: string) => appsViewPatched({ device }),
+    },
+    {
+      id: "sort",
+      name: $filtersText.sort,
+      value: $appsView.sort,
+      options: [
+        { value: "new", label: $filtersText.newest },
+        { value: "downloads", label: $filtersText.mostDownloaded },
+        { value: "name", label: $t.nameAZ },
+      ],
+      pick: (sort: string) => appsViewPatched({ sort: sort as AppSort }),
+    },
+  ]);
+  let pane = $state<string | null>(null);
+  const current = $derived(filters.find((filter) => filter.id === pane));
+  const filtered = $derived($appsView.device !== "" || $appsView.sort !== "new");
+  const narrowed = $derived(Boolean($appsView.query.trim()) || $appsView.device !== "");
+  let scroller = $state<HTMLElement | null>(null);
+  let restoring = true;
+
+  $effect(() => {
+    if ($loading || !scroller || !restoring) return;
+    let cancelled = false;
+    const scrollTop = $appsView.scrollTop;
+
+    tick().then(() => {
+      if (cancelled || !scroller) return;
+      scroller.scrollTop = scrollTop;
+      restoring = false;
+    });
+    return () => {
+      cancelled = true;
+    };
+  });
+  $effect(() => {
+    if (scroller && $appsView.scrollTop === 0) scroller.scrollTop = 0;
+  });
 </script>
 
 <svelte:head><title>{$t.appsTitle}</title></svelte:head>
 
-<Page>
+<Page
+  bind:scroller
+  onscroll={() => {
+    if (!restoring && scroller) appsViewPatched({ scrollTop: scroller.scrollTop });
+  }}
+>
   {#snippet header()}
-    <div class="bar"><StoreTabs /></div>
+    <div class="toolbar">
+      <StoreTabs />
+      <div class="find">
+        <SearchInput
+          label={$t.searchApps}
+          bind:value={() => $appsView.query, (query) => appsViewPatched({ query })}
+        />
+        <Menu align="end">
+          {#snippet trigger({ open, toggle })}
+            <button
+              type="button"
+              class="filter"
+              class:open
+              title={$filtersText.filters}
+              aria-label={$filtersText.filters}
+              onclick={() => {
+                pane = null;
+                toggle();
+              }}
+            >
+              <Icon name="tune" size={22} />
+              {#if filtered}<span class="dot"></span>{/if}
+            </button>
+          {/snippet}
+          {#key pane}
+            <div class="pane" in:fade={{ duration: 180 }}>
+              {#if current}
+                <MenuItem stay onClick={() => (pane = null)}>
+                  <Icon name="arrow_back" size={20} /><span class="type-label">{current.name}</span>
+                </MenuItem>
+                {#each current.options as opt (opt.value)}
+                  <MenuItem
+                    checked={opt.value === current.value}
+                    onClick={() => current.pick(opt.value)}>{opt.label}</MenuItem
+                  >
+                {/each}
+              {:else}
+                {#each filters as filter (filter.id)}
+                  <MenuItem stay onClick={() => (pane = filter.id)}>
+                    <span class="filter-name">{filter.name}</span>
+                    <span class="filter-value"
+                      >{filter.options.find((opt) => opt.value === filter.value)?.label}</span
+                    >
+                    <Icon name="chevron_right" size={20} />
+                  </MenuItem>
+                {/each}
+              {/if}
+            </div>
+          {/key}
+        </Menu>
+      </div>
+    </div>
   {/snippet}
 
   <div class="shelf">
@@ -55,7 +168,7 @@
           </li>
         {/each}
       {:else}
-        {#each $apps as app (app.id)}
+        {#each $shown as app (app.id)}
           <li>
             <a class="row" href="/apps/{app.id}">
               {#if app.icon}
@@ -83,7 +196,16 @@
             </a>
           </li>
         {:else}
-          <li class="empty">{$t.noApps}</li>
+          <li class="empty">
+            <p role="status">{narrowed ? $t.noMatchingApps : $t.noApps}</p>
+            {#if narrowed}
+              <button
+                type="button"
+                class="reset"
+                onclick={() => appsViewPatched({ query: "", device: "" })}>{$t.clearFilters}</button
+              >
+            {/if}
+          </li>
         {/each}
         <!-- the shelf is the fmctools/apps repository: a merged PR there is an app
              here — so the way in is the shelf's own last card, an empty slot to fill -->
@@ -106,8 +228,106 @@
 
 <style>
   /* the same box the faces page gives its tabs, so switching sections doesn't move them */
-  .bar {
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
     padding: 0.75rem 1rem;
+  }
+  .toolbar > :global(.tabs) {
+    margin-inline-end: auto;
+  }
+  .find {
+    display: flex;
+    gap: 0.5rem;
+    width: 17rem;
+
+    > :global(.search) {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+  /* a square control the height of the field beside it */
+  .filter {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--control-height);
+    height: var(--control-height);
+    padding: 0;
+    border: none;
+    border-radius: var(--border-radius);
+    color: var(--color-text);
+    background: oklch(from var(--color-text) l c h / 7%);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    @media (hover: hover) {
+      &:hover {
+        background: oklch(from var(--color-text) l c h / 10%);
+      }
+    }
+    &.open {
+      background: oklch(from var(--color-text) l c h / 14%);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+  }
+  .dot {
+    position: absolute;
+    top: 0.5rem;
+    inset-inline-end: 0.5rem;
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 50%;
+    background: var(--color-accent);
+  }
+  /* the filter menu: two rows, each opening its own list in place */
+  .pane {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 15rem;
+  }
+  .filter-name {
+    flex: 1;
+  }
+  .filter-value {
+    color: oklch(from var(--color-text) l c h / 55%);
+    white-space: nowrap;
+  }
+
+  /* A phone gets two rows: store sections, then search and filters. */
+  @media (max-width: 767px) {
+    .toolbar {
+      --control-height: 2.75rem;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+    }
+    .toolbar > :global(.tabs) {
+      flex: 1 1 100%;
+    }
+    .find {
+      flex: 1 1 100%;
+      width: auto;
+    }
+  }
+
+  .reset {
+    border: 0;
+    border-radius: var(--border-radius);
+    padding: 0.75rem 1rem;
+    background: oklch(from var(--color-text) l c h / 7%);
+    color: var(--color-text);
+    cursor: pointer;
+  }
+  .reset:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
   .shelf {
     display: flex;
@@ -243,9 +463,6 @@
     color: oklch(from var(--color-text) l c h / 55%);
   }
   @media (max-width: 767px) {
-    .bar {
-      padding: 0.5rem 0.75rem;
-    }
     .shelf {
       gap: 0.75rem;
       padding: 0.75rem;

@@ -10,13 +10,15 @@
   interface Props {
     header?: Snippet;
     children?: Snippet;
+    scroller?: HTMLElement | null;
+    onscroll?: () => void;
   }
-  const { header, children }: Props = $props();
+  let { header, children, scroller = $bindable(null), onscroll }: Props = $props();
 </script>
 
 <div class="page">
   {#if header}<header>{@render header()}</header>{/if}
-  <main>{@render children?.()}</main>
+  <main bind:this={scroller} {onscroll}>{@render children?.()}</main>
 </div>
 
 <style>

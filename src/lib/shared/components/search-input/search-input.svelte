@@ -5,13 +5,14 @@
   interface Props {
     value?: string;
     placeholder?: string;
+    label?: string;
   }
-  let { value = $bindable(""), placeholder = "Search…" }: Props = $props();
+  let { value = $bindable(""), placeholder = "Search…", label = placeholder }: Props = $props();
 </script>
 
 <div class="search">
   <Icon name="search" size={22} />
-  <Input bind:value {placeholder} />
+  <Input bind:value {placeholder} ariaLabel={label} />
 </div>
 
 <style>
