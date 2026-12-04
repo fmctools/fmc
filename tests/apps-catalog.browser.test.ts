@@ -6,8 +6,10 @@ import { storeModel } from "$lib/modules/store/model";
 import { loadAppsFx } from "$lib/modules/store/model/store.api";
 import { defaultAppsView } from "$lib/modules/store/model/apps-view.model";
 
-const records = [
+const records: RecordModel[] = [
   {
+    collectionId: "apps",
+    collectionName: "apps",
     id: "wp2",
     name: "Sky Hop",
     author: "Example",
@@ -17,6 +19,8 @@ const records = [
     downloads: 30,
   },
   {
+    collectionId: "apps",
+    collectionName: "apps",
     id: "wp3",
     name: "Storage",
     author: "Example",
@@ -25,7 +29,7 @@ const records = [
     created: "2026-12-01",
     downloads: 10,
   },
-] as RecordModel[];
+];
 
 loadAppsFx.use(() => records);
 beforeEach(() => storeModel.appsViewPatched(defaultAppsView));
