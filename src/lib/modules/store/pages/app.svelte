@@ -80,15 +80,35 @@
           <h1 class="type-display">{$app.name}</h1>
           {#if $app.summary}<p class="summary">{$app.summary}</p>{/if}
           {#if catalog}
-            <!-- what the app is, and what it needs beside it (app-catalog.ts) -->
+            <!-- what the app is, and what it needs beside it (app-catalog.ts). A companion
+                 that has a public home is the way to get it: the pill is the link -->
             <div class="kind">
               <Badge quiet>{$t.categories[catalog.category]}</Badge>
-              <Badge quiet>{$t.companions[catalog.companion]}</Badge>
+              {#if catalog.companion === "companion-needed" && catalog.companionUrl}
+                <a
+                  class="companion"
+                  href={catalog.companionUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Badge quiet>
+                    {$t.companions[catalog.companion]}
+                    <Icon name="open_in_new" size={14} />
+                  </Badge>
+                </a>
+              {:else}
+                <Badge quiet>{$t.companions[catalog.companion]}</Badge>
+              {/if}
             </div>
             {#if catalog.companion !== "standalone"}
               <p class="note type-caption">
                 <Icon name="smartphone" size={16} />
                 {$t.companionLong[catalog.companion]}
+                {#if catalog.companionUrl}
+                  <a href={catalog.companionUrl} target="_blank" rel="noopener noreferrer"
+                    >{$t.getCompanion}<Icon name="arrow_forward" size={14} /></a
+                  >
+                {/if}
               </p>
             {/if}
           {/if}
@@ -293,8 +313,29 @@
     flex-wrap: wrap;
     gap: 0.375rem;
   }
+  /* the pill stays a pill; the link around it only adds the hover/focus affordances */
+  .companion {
+    display: inline-flex;
+    border-radius: 625rem;
+    color: inherit;
+    text-decoration: none;
+
+    :global(.badge) {
+      border-color: oklch(from var(--color-text) l c h / 30%);
+    }
+    @media (hover: hover) {
+      &:hover :global(.badge) {
+        border-color: var(--color-text);
+      }
+    }
+    &:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+  }
   .note {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.375rem;
     margin: 0;
@@ -302,6 +343,14 @@
 
     :global(.icon) {
       flex: none;
+    }
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.125rem;
+      color: var(--color-text);
+      text-decoration-color: var(--color-accent);
+      text-underline-offset: 0.2em;
     }
   }
   .by {

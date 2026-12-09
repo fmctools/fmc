@@ -24,7 +24,21 @@ export type AppCompanion = (typeof APP_COMPANIONS)[number];
 export interface AppCatalogEntry {
   category: AppCategory;
   companion: AppCompanion;
+  /** Where to get the companion app, when one is needed and it has a public home. */
+  companionUrl?: string;
 }
+
+/** The companion app behind each app that needs one, by slug (or listing name). */
+const COMPANION_URLS: Record<string, string> = {
+  metrolist: "https://github.com/krtkygpta/metrolist",
+  "music-controller": "https://github.com/boxmol71-gif/music-companion",
+  "watch-music": "https://github.com/abdalrahmanmamdouh2004-svg/watch-menu",
+  "watch-remote": "https://github.com/abdalrahmanmamdouh2004-svg/watch-menu",
+  "watch-replies": "https://github.com/abdalrahmanmamdouh2004-svg/watch-menu",
+  "ha-remote": "https://github.com/krtkygpta/ha-remote",
+  "v-maps": "https://github.com/abdalrahmanmamdouh2004-svg/V-Maps",
+  "vela-nav": "https://github.com/arunk140/esp32-vela",
+};
 
 /**
  * The shelf as classified by hand, by slug (the app's folder in fmctools/apps) or by the
@@ -196,20 +210,25 @@ export function parseCompanion(line: string): AppCompanion | null {
   }
 }
 
-/** "Category: Games" / "Companion: FMC Companion" lines in a listing's description. */
+/** "Category: Games" / "Companion: FMC Companion" / "Companion link: <url>" lines in a listing. */
 export function catalogHints(description: string | undefined): {
   category?: AppCategory;
   companion?: AppCompanion;
+  companionUrl?: string;
 } {
-  const out: { category?: AppCategory; companion?: AppCompanion } = {};
+  const out: { category?: AppCategory; companion?: AppCompanion; companionUrl?: string } = {};
 
   for (const line of (description ?? "").split("\n")) {
     const trimmed = line.replace(/^\s*(?:[-*]|#+)\s*/, "");
     const category = /^category\s*[:=]/i.test(trimmed) ? parseCategory(trimmed) : null;
     const companion = /^companion\s*[:=]/i.test(trimmed) ? parseCompanion(trimmed) : null;
+    const link = /^companion\s+link\s*[:=]/i.test(trimmed)
+      ? trimmed.match(/https?:\/\/[^\s)>]+/)?.[0]
+      : undefined;
 
     if (category && !out.category) out.category = category;
     if (companion && !out.companion) out.companion = companion;
+    if (link && !out.companionUrl) out.companionUrl = link;
   }
   return out;
 }
@@ -255,9 +274,17 @@ export function resolveCatalog(rec: unknown): AppCatalogEntry {
     (slug ? BY_SLUG.get(nameKey(slug)) : undefined) ??
     (name ? BY_NAME.get(nameKey(name)) : undefined);
   const all = [name, summary, description].filter(Boolean).join(" ");
+  const companion = hints.companion ?? listed?.companion ?? guessCompanion(all);
+  const companionUrl =
+    companion === "companion-needed"
+      ? (hints.companionUrl ??
+        COMPANION_URLS[nameKey(slug ?? "")] ??
+        COMPANION_URLS[nameKey(name ?? "")])
+      : undefined;
 
   return {
     category: hints.category ?? listed?.category ?? guessCategory(all),
-    companion: hints.companion ?? listed?.companion ?? guessCompanion(all),
+    companion,
+    ...(companionUrl ? { companionUrl } : {}),
   };
 }

@@ -6,6 +6,7 @@ import {
   defaultAppsView,
   selectApps,
 } from "../src/lib/modules/store/model/apps-view.model";
+import { resolveCatalog } from "../src/lib/modules/store/lib/app-catalog";
 
 const apps = [
   {
@@ -78,6 +79,26 @@ describe("Apps catalog browsing", () => {
     expect(pick({ companion: "companion-needed" })).toEqual(["b"]);
     expect(pick({ companion: "standalone" })).toEqual(["a"]);
     expect(pick({ category: "games", companion: "companion-needed" })).toEqual([]);
+  });
+  test("links a needed companion to its home, from the table or the author's line", () => {
+    // the curated table knows where Metrolist's phone half lives
+    expect(resolveCatalog({ name: "Metrolist" }).companionUrl).toBe(
+      "https://github.com/krtkygpta/metrolist",
+    );
+    // an author's own line wins, and only a needed companion gets a link
+    expect(
+      resolveCatalog({
+        name: "Some App",
+        description:
+          "Companion: Companion Needed\nCompanion link: https://github.com/me/companion-app",
+      }).companionUrl,
+    ).toBe("https://github.com/me/companion-app");
+    expect(
+      resolveCatalog({
+        name: "Some App",
+        description: "Companion: Standalone\nCompanion link: https://github.com/me/other",
+      }).companionUrl,
+    ).toBeUndefined();
   });
   test("preserves scroll for navigation and resets it only when selection changes", async () => {
     const scope = fork();
