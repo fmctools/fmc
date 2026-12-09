@@ -12,6 +12,7 @@
   import { compact, day } from "$lib/shared/lib/format";
   import { deviceLabel } from "$lib/modules/market/lib/devices";
   import { bleModel } from "$lib/modules/device/model";
+  import { resolveCatalog } from "../lib/app-catalog";
   import { MAKE_AN_APP } from "../lib/links";
   import { storeModel } from "../model";
   import { t } from "../i18n";
@@ -59,6 +60,7 @@
       : [],
   );
   const shots = $derived<string[]>($app?.screenshots ?? []);
+  const catalog = $derived($app ? resolveCatalog($app) : null);
 </script>
 
 <svelte:head><title>{$t.appTitle($app?.name)}</title></svelte:head>
@@ -77,6 +79,19 @@
         <div class="identity">
           <h1 class="type-display">{$app.name}</h1>
           {#if $app.summary}<p class="summary">{$app.summary}</p>{/if}
+          {#if catalog}
+            <!-- what the app is, and what it needs beside it (app-catalog.ts) -->
+            <div class="kind">
+              <Badge quiet>{$t.categories[catalog.category]}</Badge>
+              <Badge quiet>{$t.companions[catalog.companion]}</Badge>
+            </div>
+            {#if catalog.companion !== "standalone"}
+              <p class="note type-caption">
+                <Icon name="smartphone" size={16} />
+                {$t.companionLong[catalog.companion]}
+              </p>
+            {/if}
+          {/if}
           {#if state}
             <!-- read from the watch: the build there against this package (store.model) -->
             <div>
@@ -272,6 +287,22 @@
   }
   .summary {
     margin: 0;
+  }
+  .kind {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+  .note {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0;
+    color: oklch(from var(--color-text) l c h / 55%);
+
+    :global(.icon) {
+      flex: none;
+    }
   }
   .by {
     margin: 0;

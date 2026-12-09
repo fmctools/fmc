@@ -46,6 +46,39 @@ describe("Apps catalog browsing", () => {
     expect(ids({ ...defaultAppsView, sort: "downloads" })).toEqual(["a", "b", "c"]);
     expect(ids({ ...defaultAppsView, sort: "name" })).toEqual(["c", "a", "b"]);
   });
+  test("filters by category and companion kind, from the listing's own lines first", () => {
+    const shelf = [
+      {
+        id: "a",
+        name: "Sky Hop",
+        summary: "Arcade",
+        description: "Requirements: the patched firmware.",
+      },
+      {
+        id: "b",
+        name: "Metrolist",
+        summary: "Music",
+        description: "Needs the Metrolist app on the phone.",
+      },
+      {
+        id: "c",
+        name: "Calendar",
+        summary: "Events",
+        description: "Category: Productivity & Utilities\nCompanion: FMC Companion",
+      },
+    ];
+    const pick = (patch: Partial<typeof defaultAppsView>) =>
+      selectApps(shelf, { ...defaultAppsView, ...patch }).map((app) => app.id);
+
+    // the curated table knows the two apps it lists, the author's own lines win for the third
+    expect(pick({ category: "games" })).toEqual(["a"]);
+    expect(pick({ category: "media-audio" })).toEqual(["b"]);
+    expect(pick({ category: "productivity-utilities" })).toEqual(["c"]);
+    expect(pick({ companion: "fmc-companion" })).toEqual(["c"]);
+    expect(pick({ companion: "companion-needed" })).toEqual(["b"]);
+    expect(pick({ companion: "standalone" })).toEqual(["a"]);
+    expect(pick({ category: "games", companion: "companion-needed" })).toEqual([]);
+  });
   test("preserves scroll for navigation and resets it only when selection changes", async () => {
     const scope = fork();
 
@@ -59,9 +92,17 @@ describe("Apps catalog browsing", () => {
       query: "sky",
       sort: "name",
       device: "watch_pro_2",
+      category: "",
+      companion: "",
       scrollTop: 600,
     });
     await allSettled(appsViewPatched, { scope, params: { device: "watch_3_pro" } });
+    expect(scope.getState($appsView).scrollTop).toBe(0);
+    await allSettled(appsViewPatched, { scope, params: { scrollTop: 600 } });
+    await allSettled(appsViewPatched, { scope, params: { category: "games" } });
+    expect(scope.getState($appsView).scrollTop).toBe(0);
+    await allSettled(appsViewPatched, { scope, params: { scrollTop: 600 } });
+    await allSettled(appsViewPatched, { scope, params: { companion: "standalone" } });
     expect(scope.getState($appsView).scrollTop).toBe(0);
   });
 });
