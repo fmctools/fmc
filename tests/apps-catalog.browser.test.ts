@@ -76,7 +76,13 @@ test("device and sort menus expose selected radio states", async () => {
 });
 
 test("a new list mount retains the browsing selection", async () => {
-  storeModel.appsViewPatched({ query: "space", device: "watch_3_pro", sort: "name" });
+  storeModel.appsViewPatched({
+    query: "space",
+    device: "watch_3_pro",
+    sort: "name",
+    category: "",
+    companion: "",
+  });
   const screen = await render(AppsPage);
 
   await expect.element(screen.getByRole("textbox", { name: "Search apps" })).toHaveValue("space");

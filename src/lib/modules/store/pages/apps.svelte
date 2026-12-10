@@ -7,6 +7,13 @@
   import { DEVICES } from "$lib/modules/market/lib/devices";
   import { t as filtersText } from "$lib/modules/market/i18n";
   import type { AppSort } from "../model/apps-view.model";
+  import {
+    APP_CATEGORIES,
+    APP_COMPANIONS,
+    resolveCatalog,
+    type AppCategory,
+    type AppCompanion,
+  } from "../lib/app-catalog";
   import { Text } from "$lib/shared/components/text";
   import { Badge } from "$lib/shared/components/badge";
   import { Icon } from "$lib/shared/components/icon";
@@ -43,6 +50,29 @@
       pick: (device: string) => appsViewPatched({ device }),
     },
     {
+      id: "category",
+      name: $t.category,
+      value: $appsView.category,
+      options: [
+        { value: "", label: $t.allCategories },
+        ...APP_CATEGORIES.map((category) => ({ value: category, label: $t.categories[category] })),
+      ],
+      pick: (category: string) => appsViewPatched({ category: category as AppCategory | "" }),
+    },
+    {
+      id: "companion",
+      name: $t.companion,
+      value: $appsView.companion,
+      options: [
+        { value: "", label: $t.anyCompanion },
+        ...APP_COMPANIONS.map((companion) => ({
+          value: companion,
+          label: $t.companions[companion],
+        })),
+      ],
+      pick: (companion: string) => appsViewPatched({ companion: companion as AppCompanion | "" }),
+    },
+    {
       id: "sort",
       name: $filtersText.sort,
       value: $appsView.sort,
@@ -56,8 +86,18 @@
   ]);
   let pane = $state<string | null>(null);
   const current = $derived(filters.find((filter) => filter.id === pane));
-  const filtered = $derived($appsView.device !== "" || $appsView.sort !== "new");
-  const narrowed = $derived(Boolean($appsView.query.trim()) || $appsView.device !== "");
+  const filtered = $derived(
+    $appsView.device !== "" ||
+      $appsView.category !== "" ||
+      $appsView.companion !== "" ||
+      $appsView.sort !== "new",
+  );
+  const narrowed = $derived(
+    Boolean($appsView.query.trim()) ||
+      $appsView.device !== "" ||
+      $appsView.category !== "" ||
+      $appsView.companion !== "",
+  );
   let scroller = $state<HTMLElement | null>(null);
   let restoring = true;
 
@@ -169,6 +209,7 @@
         {/each}
       {:else}
         {#each $shown as app (app.id)}
+          {@const catalog = resolveCatalog(app)}
           <li>
             <a class="row" href="/apps/{app.id}">
               {#if app.icon}
@@ -181,6 +222,8 @@
                 {#if app.summary}<span class="desc type-small">{app.summary}</span>{/if}
                 <span class="meta type-caption">
                   {#if app.version}<span>v{app.version}</span>{/if}
+                  <Badge quiet>{$t.categories[catalog.category]}</Badge>
+                  <Badge quiet>{$t.companions[catalog.companion]}</Badge>
                   {#if $onWatch[app.id] === "update"}
                     <Badge>{$t.updateBadge}</Badge>
                   {:else if $onWatch[app.id] === "installed"}
@@ -202,7 +245,9 @@
               <button
                 type="button"
                 class="reset"
-                onclick={() => appsViewPatched({ query: "", device: "" })}>{$t.clearFilters}</button
+                onclick={() =>
+                  appsViewPatched({ query: "", device: "", category: "", companion: "" })}
+                >{$t.clearFilters}</button
               >
             {/if}
           </li>
@@ -438,6 +483,7 @@
   }
   .meta {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.625rem;
     margin-top: 0.25rem;

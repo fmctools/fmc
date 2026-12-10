@@ -1,14 +1,26 @@
 import { createEvent, createStore } from "effector";
 import { matchesDevice } from "$lib/modules/market/lib/devices";
+import { resolveCatalog, type AppCategory, type AppCompanion } from "../lib/app-catalog";
 
 export type AppSort = "new" | "downloads" | "name";
 export interface AppsView {
   query: string;
   sort: AppSort;
   device: string;
+  /** "" is every category; otherwise one of APP_CATEGORIES */
+  category: AppCategory | "";
+  /** "" is any companion kind; otherwise one of APP_COMPANIONS */
+  companion: AppCompanion | "";
   scrollTop: number;
 }
-export const defaultAppsView: AppsView = { query: "", sort: "new", device: "", scrollTop: 0 };
+export const defaultAppsView: AppsView = {
+  query: "",
+  sort: "new",
+  device: "",
+  category: "",
+  companion: "",
+  scrollTop: 0,
+};
 export const appsViewPatched = createEvent<Partial<AppsView>>();
 // Session state stays separate from watchfaces and survives list/detail navigation.
 export const $appsView = createStore<AppsView>(defaultAppsView).on(
@@ -16,7 +28,13 @@ export const $appsView = createStore<AppsView>(defaultAppsView).on(
   (view, patch) => {
     const next = { ...view, ...patch };
 
-    if (next.query !== view.query || next.sort !== view.sort || next.device !== view.device) {
+    if (
+      next.query !== view.query ||
+      next.sort !== view.sort ||
+      next.device !== view.device ||
+      next.category !== view.category ||
+      next.companion !== view.companion
+    ) {
       next.scrollTop = 0;
     }
     return next;
@@ -31,6 +49,8 @@ interface AppListing {
   device?: string;
   created?: string;
   downloads?: number;
+  slug?: string;
+  description?: string;
 }
 export function selectApps<T extends AppListing>(apps: readonly T[], view: AppsView): T[] {
   const terms = view.query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
@@ -42,7 +62,14 @@ export function selectApps<T extends AppListing>(apps: readonly T[], view: AppsV
         .join(" ")
         .toLocaleLowerCase();
 
-      return matchesDevice(app.device, view.device) && terms.every((term) => text.includes(term));
+      if (!matchesDevice(app.device, view.device)) return false;
+      if (!terms.every((term) => text.includes(term))) return false;
+
+      const catalog = resolveCatalog(app);
+
+      if (view.category && catalog.category !== view.category) return false;
+      if (view.companion && catalog.companion !== view.companion) return false;
+      return true;
     })
     .sort((a, b) => {
       const order =
