@@ -1,6 +1,8 @@
 // Replacing every frame of a widget at once: files, a folder or a zip, matched to the frames by
 // file name in natural order, and refused when the count is not the widget's.
 import { expect, test, vi } from "vitest";
+import { render } from "vitest-browser-svelte";
+import PropsPanel from "$lib/modules/editor/components/PropsPanel.svelte";
 import { editorModel } from "$lib/modules/editor/model";
 import { framesOf, type Doc } from "$lib/modules/editor/core/document/doc";
 import { faceBin, imageNode, squares } from "./proc-face";
@@ -57,4 +59,23 @@ test("a set of another size is refused and says why", async () => {
   editorModel.framesReplaceRequested({ id: widget().id, files: [await file("a.png", 9)] });
   await vi.waitFor(() => expect(editorModel.$err.getState()).toMatch(/3/));
   expect(doc()).toBe(before);
+});
+
+// a 159-frame clip listed row by row stalled the inspector: past 24 it is one frame on a slider
+test("a long set shows one frame, picked on a slider", async () => {
+  editorModel.loadRequested({
+    buf: faceBin([imageNode([...Array(30).keys()])], squares(30)),
+    label: "long",
+  });
+  await vi.waitFor(() => expect(editorModel.$loading.getState()).toBe(false));
+  editorModel.select(doc().screens[0].layers.find((l) => framesOf(l).length === 30)!.id);
+  render(PropsPanel);
+
+  await vi.waitFor(() => expect(document.querySelectorAll(".thumb canvas")).toHaveLength(1));
+  expect(document.querySelector(".frame-row")).toBeNull();
+  const slider = document.querySelector<HTMLInputElement>('.scrub input[type="range"]')!;
+
+  slider.value = "29";
+  slider.dispatchEvent(new Event("input", { bubbles: true }));
+  await vi.waitFor(() => expect(document.querySelector(".scrub")!.textContent).toContain("29/29"));
 });

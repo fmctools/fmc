@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Select } from "$lib/shared/components/select";
+  import { Slider } from "$lib/shared/components/slider";
   import { Button } from "$lib/shared/components/button";
   import { Icon } from "$lib/shared/components/icon";
   import { framesOf, type ImageId, type Layer } from "../../core/document/doc";
@@ -29,6 +30,11 @@
   let dragIdx = $state<number | null>(null);
   let ringFile = $state<HTMLInputElement | null>(null);
   let setFiles = $state<HTMLInputElement | null>(null);
+  /** The frame a long set shows (see LIST_MAX). */
+  let shown = $state(0);
+  // past this a set is scrubbed rather than listed: a weekday or a digit set stays a list to
+  // reorder, Briqbot's 159 clip frames or a 101-step progress line don't
+  const LIST_MAX = 24;
   let setFolder = $state<HTMLInputElement | null>(null);
 
   function onSet(e: Event & { currentTarget: HTMLInputElement }) {
@@ -113,58 +119,72 @@
       </span>
     </div>
     <p class="type-caption hint-xs">{$t.replaceAllHint}</p>
-    <div class="frames">
-      {#each images as ri, i}
-        <div
-          class="frame-row"
-          class:dragging={dragIdx === i}
-          data-idx={i}
-          draggable={!gripping}
-          role="listitem"
-          ondragstart={(e) => {
-            dragIdx = i;
-            e.dataTransfer?.setData("text/plain", ""); // Firefox needs a payload to start a drag
-          }}
-          ondragover={(e) => {
-            if (dragIdx !== null && dragIdx !== i) {
-              e.preventDefault();
-              dropIdx = i;
-            }
-          }}
-          ondrop={(e) => {
-            e.preventDefault();
-            if (dragIdx !== null && dropIdx === i)
-              frameMoved({ id: layer.id, from: dragIdx, to: i });
-            dragIdx = dropIdx = null;
-          }}
-          ondragend={() => (dragIdx = dropIdx = null)}
-        >
-          <DragGrip
-            rows=".frame-row"
-            size={14}
-            always
-            onStart={() => {
+    {#if images.length > LIST_MAX}
+      <!-- a clip's 159 frames are a set, not a list to read: one frame at a time, picked on a
+           slider, so the inspector holds one thumbnail whatever the count -->
+      {@const at = Math.min(shown, images.length - 1)}
+      <div class="row scrub">
+        <Slider min={0} max={images.length - 1} value={at} onInput={(v) => (shown = v)} />
+        <span class="frame-idx type-caption type-mono">{at}/{images.length - 1}</span>
+      </div>
+      <div class="row">
+        {#key images[at]}<FrameThumb id={images[at]} size={6} />{/key}
+        {#if frameLabels?.[at]}<span class="thumb-cap type-caption">{frameLabels[at]}</span>{/if}
+      </div>
+    {:else}
+      <div class="frames">
+        {#each images as ri, i}
+          <div
+            class="frame-row"
+            class:dragging={dragIdx === i}
+            data-idx={i}
+            draggable={!gripping}
+            role="listitem"
+            ondragstart={(e) => {
               dragIdx = i;
-              gripping = true;
+              e.dataTransfer?.setData("text/plain", ""); // Firefox needs a payload to start a drag
             }}
-            onMove={(row) => {
-              const at = row ? Number(row.dataset.idx) : null;
+            ondragover={(e) => {
+              if (dragIdx !== null && dragIdx !== i) {
+                e.preventDefault();
+                dropIdx = i;
+              }
+            }}
+            ondrop={(e) => {
+              e.preventDefault();
+              if (dragIdx !== null && dropIdx === i)
+                frameMoved({ id: layer.id, from: dragIdx, to: i });
+              dragIdx = dropIdx = null;
+            }}
+            ondragend={() => (dragIdx = dropIdx = null)}
+          >
+            <DragGrip
+              rows=".frame-row"
+              size={14}
+              always
+              onStart={() => {
+                dragIdx = i;
+                gripping = true;
+              }}
+              onMove={(row) => {
+                const at = row ? Number(row.dataset.idx) : null;
 
-              dropIdx = at === dragIdx ? null : at;
-            }}
-            onEnd={onGripEnd}
-          />
-          <span class="frame-idx type-caption type-mono">{i}</span>
-          <!-- small: a set runs to dozens of frames, and the list is read for its order -->
-          <FrameThumb id={ri} size={2.25} />
-          {#if frameLabels}<span class="thumb-cap type-caption">{frameLabels[i] ?? ""}</span>{/if}
-          {#if dropIdx === i}
-            <!-- own element, not a row border: the line marks the gap the frame lands in -->
-            <span class="drop-line" class:below={i > (dragIdx ?? -1)}></span>
-          {/if}
-        </div>
-      {/each}
-    </div>
+                dropIdx = at === dragIdx ? null : at;
+              }}
+              onEnd={onGripEnd}
+            />
+            <span class="frame-idx type-caption type-mono">{i}</span>
+            <!-- small: a set runs to dozens of frames, and the list is read for its order -->
+            <FrameThumb id={ri} size={2.25} />
+            {#if frameLabels}<span class="thumb-cap type-caption">{frameLabels[i] ?? ""}</span>{/if}
+            {#if dropIdx === i}
+              <!-- own element, not a row border: the line marks the gap the frame lands in -->
+              <span class="drop-line" class:below={i > (dragIdx ?? -1)}></span>
+            {/if}
+          </div>
+        {/each}
+      </div>
+    {/if}
   </div>
 {:else if images.length}
   <div class="images">
@@ -262,6 +282,12 @@
       top: auto;
       bottom: -2px;
     }
+  }
+  .scrub > :global(:first-child) {
+    flex: 1;
+  }
+  .scrub .frame-idx {
+    width: auto;
   }
   .frame-idx {
     width: 1rem;
