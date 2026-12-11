@@ -4,7 +4,7 @@ import { test, expect } from "vitest";
 import { allSettled, fork } from "effector";
 import { ClientResponseError } from "pocketbase";
 import { authModel } from "$lib/modules/auth/model";
-import { loginFx, registerFx } from "$lib/modules/auth/model/auth.api";
+import { loginFx, registerFx, requestResetFx } from "$lib/modules/auth/model/auth.api";
 
 const form = { name: "Ann", email: "a@b.c", password: "12345678", confirm: "12345679" };
 
@@ -45,4 +45,24 @@ test("a rejected login shows the field's message, else the error's own", async (
   err = new TypeError("Failed to fetch");
   await allSettled(authModel.loginRequested, { scope });
   expect(scope.getState(authModel.$loginErr)).toBe("Failed to fetch");
+
+  // PocketBase's bare 400: a wrong password, or a Google account with none (#130)
+  err = new ClientResponseError({ status: 400, response: { message: "Failed to authenticate." } });
+  await allSettled(authModel.loginRequested, { scope });
+  expect(scope.getState(authModel.$loginErr)).toMatch(/Wrong email or password.*Google/);
+});
+
+test("a reset link goes to the typed address, and needs one (#130)", async () => {
+  const sent: string[] = [];
+  const scope = fork({ handlers: [[requestResetFx, (email: string) => void sent.push(email)]] });
+
+  await allSettled(authModel.resetRequested, { scope });
+  expect(sent).toEqual([]);
+  expect(scope.getState(authModel.$loginErr)).toMatch(/email first/);
+
+  await allSettled(authModel.loginFormPatched, { scope, params: { email: " a@b.c " } });
+  await allSettled(authModel.resetRequested, { scope });
+  expect(sent).toEqual(["a@b.c"]);
+  expect(scope.getState(authModel.$loginErr)).toBe("");
+  expect(scope.getState(authModel.$resetSent)).toBe("a@b.c");
 });
