@@ -1,16 +1,23 @@
 // A touch-rings widget made from scratch: the bytes of the one real face that has it (Rainbow
 // Lollipop), through the install's own gate, and the editor's note and Pro 2 export for it.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { buildBin, parseBin, type FaceNode, type Resource } from "$lib/modules/editor/core/format";
+import {
+  buildBin,
+  parseBin,
+  unhex,
+  type FaceNode,
+  type Resource,
+} from "$lib/modules/editor/core/format";
 import {
   assertWatchCompat,
   PRO2_FACES_STUB,
   procWidgets,
 } from "$lib/modules/editor/core/format/compat";
-import { fromLegacy, toLegacy, type Doc } from "$lib/modules/editor/core/document/doc";
-import { blankDoc, newRings } from "$lib/modules/editor/core/document/factory";
-import { procOf, RINGS } from "$lib/modules/editor/core/document/proc";
+import { fromLegacy, newImageId, toLegacy, type Doc } from "$lib/modules/editor/core/document/doc";
+import { blankDoc, newProc, newRings } from "$lib/modules/editor/core/document/factory";
+import { CALORIES, CLIPS, PANELS, procOf, RINGS } from "$lib/modules/editor/core/document/proc";
+import { CLIP_SIZE } from "$lib/modules/editor/core/render/proc-art";
 import { watchSupport } from "$lib/modules/editor/core/document/support";
 import { pro2Problem } from "$lib/modules/editor/core/document/pro2";
 import { SCREEN } from "$lib/modules/editor/core/render/screen";
@@ -93,4 +100,67 @@ describe("the note and the export", () => {
     expect(watchSupport(doc)).toBe("pro3Only");
     expect(pro2Problem(doc)).toBeNull();
   });
+});
+
+// Types 5..7: the vendor faces aren't in the repo (nor in CI), so their layout is checked only
+// where the owner keeps them; the bodies are constants in factory.ts.
+describe("types 5..7 made from scratch", () => {
+  const FACES = `${process.env.HOME}/Downloads/wp3-faces-for-wp2/wp3-original/`;
+  const LISTS = { [CLIPS]: 159, [PANELS]: 88, [CALORIES]: 10 } as Record<number, number>;
+  const made = (type: number, panel: number) => {
+    const n = type === PANELS && panel ? 13 : LISTS[type];
+    const doc = blankDoc("Proc", res(2, 2), res(SCREEN, SCREEN));
+    const images = new Map(doc.images);
+    const ids = squares(n).map((r) => {
+      const id = newImageId();
+
+      images.set(id, { id, cf: r.cf, w: r.w, h: r.h, data: r.data });
+      return id;
+    });
+    const [main] = doc.screens;
+    const layer = newProc(type, ids, panel, type === CLIPS ? CLIP_SIZE : undefined);
+
+    return buildBin(
+      toLegacy({ ...doc, images, screens: [{ ...main, layers: [...main.layers, layer] }] }),
+    );
+  };
+  const cases: [type: number, panel: number, file: string][] = [
+    [CLIPS, 0, "stock-briqbot.bin"],
+    ...[0, 1, 2, 3, 4].map((p): [number, number, string] => [
+      PANELS,
+      p,
+      "stock-datapulse_BOOTLOOP.bin",
+    ]),
+    [CALORIES, 0, "stock-luminous-beam_BOOTLOOP.bin"],
+  ];
+
+  test.each(cases)("type %i panel %i opens again as itself", (type, panel) => {
+    const bin = made(type, panel);
+
+    expect(procWidgets(bin)).toEqual([{ type, hasImages: true }]);
+    expect(fromLegacy(parseBin(bin)).doc.screens[0].layers.map(procOf).filter(Boolean)).toEqual([
+      { type, panel },
+    ]);
+  });
+
+  test.skipIf(!existsSync(FACES)).each(cases)(
+    "type %i panel %i is laid out as in %s",
+    (type, panel, file) => {
+      const ours = proc(parseBin(made(type, panel)).screens)[0];
+      const stock = proc(parseBin(new Uint8Array(readFileSync(FACES + file))).screens).find(
+        (n) => unhex(n.subs![1].hex!)[0x14] === panel,
+      )!;
+      const shape = (n: FaceNode) => {
+        const [st, body] = n.subs!;
+
+        return { body: body.hex, refType: st.refType, count: st.images?.length, at: [st.x, st.y] };
+      };
+      // Briqbot's frames are full-screen at 0,0; a new clip's are smaller, so it sits centred
+      // (the stub draws a frame at the widget's corner: seen in the emulator)
+      const at = type === CLIPS ? (SCREEN - CLIP_SIZE) / 2 : 0;
+
+      expect(shape(ours)).toEqual({ ...shape(stock), at: [at, at] });
+      if (type !== CLIPS) expect(ours.subs![0].meta).toBe(stock.subs![0].meta);
+    },
+  );
 });

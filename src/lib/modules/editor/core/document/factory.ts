@@ -23,7 +23,7 @@ import {
   type WidgetMeta,
 } from "./doc";
 import { TAG, hex, unhex, type Resource } from "../format";
-import { ANIM_SEED, RINGS } from "./proc";
+import { ANIM_SEED, CALORIES, CLIPS, PANELS, RINGS } from "./proc";
 
 const META0: WidgetMeta = {
   w: 0,
@@ -69,9 +69,7 @@ export const newAnimated = (frames: readonly ImageId[]): ImageLayer => ({
 
 /** The touch rings (0x82, type 4): Rainbow Lollipop's widget byte for byte — a 466x466 struct
  *  with no image list (the 2-byte tail) and a 25-byte 0x5c body holding only the type. No images
- *  is what keeps it safe: a stock Watch Pro 2 drops it in the parser, stub 12 draws it.
- *  ponytail: types 5..7 have no maker — the repo holds no real face with one to copy the bytes
- *  from; add them from a Watch 3 Pro file (Briqbot, DataPulse, Luminous Beam) when one lands. */
+ *  is what keeps it safe: a stock Watch Pro 2 drops it in the parser, stub 12 draws it. */
 export const newRings = (): ImageLayer => {
   const body = new Uint8Array(25);
 
@@ -88,6 +86,49 @@ export const newRings = (): ImageLayer => {
     extra: [{ tag: TAG.proc, hex: hex(body) }],
   };
 };
+
+/** The 0x5c bodies of the Watch 3 Pro's widgets 5..7, from the vendor's faces (none of their
+ *  bytes beyond these are in the repo): 25 bytes, the type in the first u16. Briqbot's type 5 has
+ *  3 at +2, its clip count, which the stub ignores (its clips are fixed, proc-scene CLIP_RANGES);
+ *  DataPulse's type 6 its panel at +0x14; Luminous Beam's type 7 nothing else. Each one's tag 1
+ *  in those faces is a 466x466 struct at 0,0 with a 0x61 image list. */
+const PROC_BODIES: Record<number, (panel: number) => Uint8Array> = {
+  [CLIPS]: () => Uint8Array.of(CLIPS, 0, 3, ...new Uint8Array(22)),
+  [PANELS]: (panel) => {
+    const v = new Uint8Array(25);
+
+    v[0] = PANELS;
+    v[0x14] = panel;
+    return v;
+  },
+  [CALORIES]: () => Uint8Array.of(CALORIES, ...new Uint8Array(24)),
+};
+
+/** A Watch 3 Pro widget of type 5, 6 or 7 over already-added art (core/render/proc-art.ts makes
+ *  the placeholder list): the vendor faces' shape, a full-screen widget at 0,0, which is where
+ *  types 6 and 7 place their images from. A clip (type 5) draws its frame at the widget's corner,
+ *  so it is placed where its frames are centred and sized to them (the emulator on stub 12 draws
+ *  it there and steps through the clips on a tap). */
+export function newProc(
+  type: number,
+  frames: readonly ImageId[],
+  panel = 0,
+  size = SCREEN,
+): ImageLayer {
+  const at = (SCREEN - size) >> 1;
+
+  return {
+    ...base(),
+    tag: 0x82,
+    kind: "image",
+    x: at,
+    y: at,
+    meta: metaWith({ w: size, h: size }),
+    refType: 0x61,
+    frames,
+    extra: [{ tag: TAG.proc, hex: hex(PROC_BODIES[type](panel)) }],
+  };
+}
 
 /** One frame per battery percent, 0..100: the image widget draws frames[value % count]. */
 export const PROGRESS_STEPS = 101;
