@@ -52,9 +52,14 @@ test("a copy a stock Watch Pro 2 takes", async () => {
   await expect(assertWatchCompat(out, "watch_pro_2", async () => null)).resolves.toBeUndefined();
 });
 
-test("a face that would boot-loop it downloads nothing", async () => {
+// the install asks the watch for stub 12, which draws type 5; stock still refuses the file
+test("a face only a stub draws exports for that stub", async () => {
   const { files, err } = await exported(faceBin([procNode({ type: 5, images: [0] })], squares(1)));
 
-  expect(files).toEqual([]);
-  expect(err).toMatch(/Watch 3 Pro only/);
+  expect(err).toBe("");
+  const out = new Uint8Array(await files[0].arrayBuffer());
+
+  expect(procWidgets(out)).toEqual([{ type: 5, hasImages: true }]);
+  await expect(assertWatchCompat(out, "watch_pro_2", async () => 12)).resolves.toBeUndefined();
+  await expect(assertWatchCompat(out, "watch_pro_2", async () => null)).rejects.toThrow(/restart/);
 });

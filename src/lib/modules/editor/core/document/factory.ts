@@ -23,7 +23,7 @@ import {
   type WidgetMeta,
 } from "./doc";
 import { TAG, hex, unhex, type Resource } from "../format";
-import { ANIM_SEED } from "./proc";
+import { ANIM_SEED, RINGS } from "./proc";
 
 const META0: WidgetMeta = {
   w: 0,
@@ -66,6 +66,28 @@ export const newAnimated = (frames: readonly ImageId[]): ImageLayer => ({
   frames,
   extra: [{ tag: TAG.proc, hex: ANIM_SEED }],
 });
+
+/** The touch rings (0x82, type 4): Rainbow Lollipop's widget byte for byte — a 466x466 struct
+ *  with no image list (the 2-byte tail) and a 25-byte 0x5c body holding only the type. No images
+ *  is what keeps it safe: a stock Watch Pro 2 drops it in the parser, stub 12 draws it.
+ *  ponytail: types 5..7 have no maker — the repo holds no real face with one to copy the bytes
+ *  from; add them from a Watch 3 Pro file (Briqbot, DataPulse, Luminous Beam) when one lands. */
+export const newRings = (): ImageLayer => {
+  const body = new Uint8Array(25);
+
+  body[0] = RINGS;
+  return {
+    ...base(),
+    tag: 0x82,
+    kind: "image",
+    x: 0,
+    y: 0,
+    meta: metaWith({ w: 466, h: 466 }),
+    frames: [],
+    tail: "0000",
+    extra: [{ tag: TAG.proc, hex: hex(body) }],
+  };
+};
 
 /** One frame per battery percent, 0..100: the image widget draws frames[value % count]. */
 export const PROGRESS_STEPS = 101;

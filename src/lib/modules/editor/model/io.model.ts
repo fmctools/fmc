@@ -8,6 +8,7 @@ import {
   assertWatchCompat,
   buildBin,
   parseBin,
+  PRO2_FACES_STUB,
   PRO2_TESTED_BYTES,
 } from "../core/format";
 import { forPro2, pro2Problem } from "../core/document/pro2";
@@ -218,9 +219,10 @@ const exportPro2Fx = attach({
     const bin = await binOf({ ...s, dirty: s.dirty || usesTheme(s.doc!) });
     const out = buildBin(toLegacy(forPro2(fromLegacy(parseBin(bin)).doc, s.sim.theme)));
 
-    // the gates an install runs, as a Watch Pro 2 on stock firmware
+    // the gates an install runs, as a Watch Pro 2 on the oldest firmware the file may need: the
+    // stub that draws types 4..7 when there is one, stock when not
     assertFlashable(out, "watch_pro_2");
-    await assertWatchCompat(out, "watch_pro_2", async () => null);
+    await assertWatchCompat(out, "watch_pro_2", async () => PRO2_FACES_STUB);
     download(out, `${s.doc!.name || "watchface"}-watch-pro-2.bin`);
   },
 });

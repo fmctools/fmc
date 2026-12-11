@@ -1,6 +1,12 @@
-// A Watch 3 Pro face as a copy a stock Watch Pro 2 shows: ETC2 and A8 images as cf 5, and what
-// the colour theme picked pinned to the theme that is selected. A converted copy for export —
-// the open document is never replaced by it.
+// A Watch 3 Pro face as a copy a Watch Pro 2 shows: ETC2 and A8 images as cf 5, and what the
+// colour theme picked pinned to the theme that is selected. A converted copy for export — the
+// open document is never replaced by it. Types 5..7 stay in it when a stub draws them
+// (PRO2_FACES_STUB): the install asks the watch for its stub, as for any face.
+//
+// The theme is pinned even for that stub, which answers 0x99: it answers with the Pro 2's own
+// colour number, and the two palettes don't line up (3 Pro 0..4 are Pro 2 0, 2, 4, 5, 6; 5 and 6
+// have none), so the face would pick the wrong image; on stock 0x99 has no answer at all, and no
+// install gate checks it.
 //
 // The palette's numbers are left alone: the theme the wearer picked overrides a layer's number,
 // and the factory thumbnails don't agree with a straight renumbering of the two palettes.

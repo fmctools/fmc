@@ -114,10 +114,11 @@ describe("the colour theme's source", () => {
 });
 
 describe("what isn't exported", () => {
-  test.each([5, 6, 7])("type %i", (type) => {
+  // the install asks the watch for the stub that draws them
+  test.each([5, 6, 7])("type %i is, for that stub", (type) => {
     const doc = open(faceBin([procNode({ type, images: [0] })], squares(1, 28)));
 
-    expect(pro2Problem(doc)).toEqual({ reason: "pro3Only" });
+    expect(pro2Problem(doc)).toBeNull();
   });
 
   test("type 8", () => {
