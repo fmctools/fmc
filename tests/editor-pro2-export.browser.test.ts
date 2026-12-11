@@ -53,10 +53,13 @@ test("a copy a stock Watch Pro 2 takes", async () => {
 });
 
 // the install asks the watch for stub 12, which draws type 5; stock still refuses the file
-test("a face only a stub draws exports for that stub", async () => {
-  const { files, err } = await exported(faceBin([procNode({ type: 5, images: [0] })], squares(1)));
+test("a face only a stub draws exports for that stub, and says so in its name", async () => {
+  const { files, names, err } = await exported(
+    faceBin([procNode({ type: 5, images: [0] })], squares(1)),
+  );
 
   expect(err).toBe("");
+  expect(names).toEqual(["Synthetic-watch-pro-2-stub12.bin"]);
   const out = new Uint8Array(await files[0].arrayBuffer());
 
   expect(procWidgets(out)).toEqual([{ type: 5, hasImages: true }]);
