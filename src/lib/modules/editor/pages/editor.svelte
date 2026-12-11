@@ -794,9 +794,7 @@
         {#if $support}
           <p
             class="memory support type-caption"
-            class:warn={$support === "pro3Only" ||
-              $support === "pro2Stub" ||
-              $support === "pro2Converts"}
+            class:warn={$support === "pro3Only" || $support === "pro2Converts"}
             class:error={$support === "none"}
           >
             {$t.support[$support]}

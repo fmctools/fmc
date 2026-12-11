@@ -98,18 +98,18 @@ describe("where the face can go", () => {
   });
 
   test.each([5, 6, 7])("type %i needs the stub on a Pro 2", (type) => {
-    expect(support(faceBin([procNode({ type, images: [0] })], squares(1)))).toBe("pro2Stub");
+    expect(support(faceBin([procNode({ type, images: [0] })], squares(1)))).toBe("pro3Only");
   });
 
   test("type 4 without images: stock drops it, the stub draws it", () => {
-    expect(support(faceBin([procNode({ type: 4 })]))).toBe("pro2StubDraws");
+    expect(support(faceBin([procNode({ type: 4 })]))).toBe("pro2Drops");
   });
 
   test("a short struct with a condition needs the stub, as at install", () => {
     const bin = faceBin([procNode({ type: 4, tail: "", conditions: "010b02630000" })]);
 
     expect(procWidgets(bin)[0].hasImages).toBe(true);
-    expect(support(bin)).toBe("pro2Stub");
+    expect(support(bin)).toBe("pro3Only");
   });
 
   test("type 8 is nobody's", () => {

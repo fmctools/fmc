@@ -83,14 +83,14 @@ describe("the install", () => {
 describe("the note and the export", () => {
   test("the rings: a Pro 2 draws them from the stub", () => {
     expect(PRO2_FACES_STUB).toBe(12);
-    expect(watchSupport(withRings())).toBe("pro2StubDraws");
+    expect(watchSupport(withRings())).toBe("pro2Drops");
     expect(pro2Problem(withRings())).toBeNull();
   });
 
   test.each([5, 6, 7])("type %i: a Pro 2 needs the stub, and the export goes", (type) => {
     const doc = fromLegacy(parseBin(faceBin([procNode({ type, images: [0] })], squares(1)))).doc;
 
-    expect(watchSupport(doc)).toBe("pro2Stub");
+    expect(watchSupport(doc)).toBe("pro3Only");
     expect(pro2Problem(doc)).toBeNull();
   });
 });

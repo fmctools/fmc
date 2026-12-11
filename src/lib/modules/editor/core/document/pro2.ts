@@ -15,9 +15,7 @@ import { PRO2_TESTED_BYTES } from "../format/compat";
 import { framesOf, toLegacy, type Doc, type ImageId, type Layer } from "./doc";
 import { PRO2_CONVERTS, THEME_SOURCE, watchSupport } from "./support";
 
-export type Pro2Problem =
-  | { reason: "none" | "pro3Only" | "theme" }
-  | { reason: "tooHeavy"; bytes: number };
+export type Pro2Problem = { reason: "none" | "theme" } | { reason: "tooHeavy"; bytes: number };
 
 // only a picked image can be pinned: a printed number or a condition would need the number itself
 const unpinnable = (layers: readonly Layer[]): boolean =>
@@ -33,7 +31,9 @@ const unpinnable = (layers: readonly Layer[]): boolean =>
 export function pro2Problem(doc: Doc): Pro2Problem | null {
   const support = watchSupport(doc);
 
-  if (support === "none" || support === "pro3Only") return { reason: support };
+  // types 4..7 are the install's to judge: it asks the watch for its stub (the export's own
+  // self-check stands in for it, as PRO2_FACES_STUB)
+  if (support === "none") return { reason: support };
   if (doc.screens.some((s) => unpinnable(s.layers))) return { reason: "theme" };
   const { screens, resources } = toLegacy(doc);
   const converted = resources.map((r) => (PRO2_CONVERTS.includes(r.cf) ? { ...r, cf: 5 } : r));

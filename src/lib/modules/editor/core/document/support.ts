@@ -2,13 +2,7 @@
 // the install's own rule on the bytes this document lays out (core/format/compat.ts), so the
 // note can't promise what the gate then refuses.
 import { buildBin } from "../format";
-import {
-  PRO2_FACES_STUB,
-  drawnFormats,
-  isUnknownWidget,
-  procWidgets,
-  stockSafe,
-} from "../format/compat";
+import { drawnFormats, isUnknownWidget, procWidgets, stockSafe } from "../format/compat";
 export { PRO2_CONVERTS } from "../format/compat";
 import { toLegacy, type Doc, type Layer } from "./doc";
 
@@ -16,19 +10,11 @@ import { toLegacy, type Doc, type Layer } from "./doc";
 export const THEME_SOURCE = 0x99;
 
 /**
- * `none`: a widget no watch knows. `pro3Only`: one a Watch Pro 2 would boot-loop on.
- * `pro2Stub`: the same widget, which a Pro 2 draws from stub PRO2_FACES_STUB (the install asks).
- * `pro2Converts`: a Pro 2 needs the converted export. `pro2Drops`: it runs there, minus a widget;
- * `pro2StubDraws`: the same, and that stub draws the widget. null: nothing to say.
+ * `none`: a widget no watch knows. `pro3Only`: one a stock Watch Pro 2 would boot-loop on, which
+ * stub PRO2_FACES_STUB draws (the install asks the watch). `pro2Converts`: a Pro 2 needs the
+ * converted export. `pro2Drops`: stock runs it minus a widget, the stub draws it. null: nothing to say.
  */
-export type Support =
-  | "none"
-  | "pro3Only"
-  | "pro2Stub"
-  | "pro2Converts"
-  | "pro2Drops"
-  | "pro2StubDraws"
-  | null;
+export type Support = "none" | "pro3Only" | "pro2Converts" | "pro2Drops" | null;
 
 const NO_BYTES = new Uint8Array(0);
 
@@ -56,8 +42,7 @@ export function watchSupport(doc: Doc): Support {
     return null; // a document that can't be laid out says why on export
   }
   if (widgets.some(isUnknownWidget)) return "none";
-  if (widgets.some((w) => !stockSafe(w, "watch_pro_2")))
-    return PRO2_FACES_STUB === null ? "pro3Only" : "pro2Stub";
+  if (widgets.some((w) => !stockSafe(w, "watch_pro_2"))) return "pro3Only";
   // A8 anywhere, the thumbnail included, is refused at install (compat.ts); ETC2 only matters
   // where a screen draws it
   const converts =
@@ -65,6 +50,5 @@ export function watchSupport(doc: Doc): Support {
     face.screens.some((s) => drawnFormats(s, face.resources).has(28));
 
   if (converts || usesTheme(doc)) return "pro2Converts";
-  if (!widgets.some((w) => w.type === 4)) return null;
-  return PRO2_FACES_STUB === null ? "pro2Drops" : "pro2StubDraws";
+  return widgets.some((w) => w.type === 4) ? "pro2Drops" : null;
 }
