@@ -5,7 +5,17 @@
 // here is keyed by NodeId, which is what makes the layer identity survive an immutable update:
 // the old code compared node objects, so any rebuilt parent silently invalidated `sel`.
 import { hex, TAG, unhex } from "../format";
-import { PANELS, procOf, RINGS, withAnimBody, animOf, type Anim, type Proc } from "./proc";
+import {
+  CLIPS,
+  PANELS,
+  procOf,
+  RINGS,
+  WAKE_REPLAY,
+  withAnimBody,
+  animOf,
+  type Anim,
+  type Proc,
+} from "./proc";
 import {
   framesOf,
   isPlaced,
@@ -163,16 +173,31 @@ export function withPanel(doc: Doc, id: NodeId, panel: number): Doc {
 
   if (!l || !p || p.type !== PANELS || l.kind === "group" || l.kind === "raw") return doc;
   if (p.panel === panel || ![p.panel, panel].every((n) => n >= 1 && n <= 4)) return doc;
+  return withByte14(doc, l, panel);
+}
+
+/** Type 5's clips: replay clip 1 whenever the screen wakes (stub 13), or not. */
+export function withWakeReplay(doc: Doc, id: NodeId, on: boolean): Doc {
+  const l = findLayer(doc, id);
+  const p = l && procOf(l);
+
+  if (!l || !p || p.type !== CLIPS || l.kind === "group" || l.kind === "raw") return doc;
+  return withByte14(doc, l, on ? WAKE_REPLAY : 0);
+}
+
+// ponytail: byte 0x14 of the 0x5c body is the one a widget's own setting lives in (the stock's parser
+// copies it into the widget); a body too short to have it is left as it is
+function withByte14(doc: Doc, l: Extract<Layer, { extra?: unknown }>, value: number): Doc {
   const extra = l.extra!.map((e) => {
     if (e.tag !== TAG.proc) return e;
     const body = unhex(e.hex);
 
-    if (body.length <= 0x14) return e;
-    body[0x14] = panel;
+    if (body.length <= 0x14 || body[0x14] === value) return e;
+    body[0x14] = value;
     return { ...e, hex: hex(body) };
   });
 
-  return patchLayer(doc, id, { extra } as Partial<Layer>);
+  return patchLayer(doc, l.id, { extra } as Partial<Layer>);
 }
 
 export const removeLayer = (doc: Doc, id: NodeId): Doc =>

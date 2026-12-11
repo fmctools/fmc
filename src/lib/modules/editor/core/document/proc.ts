@@ -11,9 +11,13 @@ export const CALORIES = 7;
 
 export interface Proc {
   type: number;
-  /** Type 6's panel, 0x5c byte 0x14: 0 weather, 1 heart rate, 2 SpO2, 3 stress, 4 sleep. */
+  /** 0x5c byte 0x14. Type 6: the panel, 0 weather, 1 heart rate, 2 SpO2, 3 stress, 4 sleep.
+   *  Type 5: WAKE_REPLAY replays the first clip whenever the screen wakes (stub 13). */
   panel: number;
 }
+
+/** Type 5's byte 0x14 value that makes stub 13 replay clip 1 on every wake; older stubs ignore it. */
+export const WAKE_REPLAY = 1;
 
 /** What a type 6 panel reads, as the data source id the simulator knows it by. */
 const PANEL_SOURCES = [0x5f, 0x1a, 0x1b, 0x8c, 0x46];

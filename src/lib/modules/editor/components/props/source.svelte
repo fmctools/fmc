@@ -22,7 +22,7 @@
   } from "../../core/document/sources";
   import type { ArcSpec } from "../../core/render/arc";
   import { slotBindingOf } from "../../core/document/edits";
-  import { PANELS, procOf, RINGS } from "../../core/document/proc";
+  import { CLIPS, PANELS, procOf, RINGS, WAKE_REPLAY } from "../../core/document/proc";
   import { SLOT_METRIC_CHOICES } from "../../core/document/factory";
   import { editorModel } from "../../model";
   import { num, set } from "./patch";
@@ -37,6 +37,7 @@
     conditionAdded,
     sourceIdSet,
     panelSet,
+    wakeReplaySet,
     slotBindSet,
     slotMetricAdded,
     slotMetricRemoved,
@@ -178,6 +179,18 @@
       {proc.type === RINGS ? $t.ringsWidget : $t.procWidget(proc.type)}
     </p>
   </div>
+  {#if proc.type === CLIPS}
+    {@const wake = proc.panel === WAKE_REPLAY}
+    <div class="check-row">
+      <Switch checked={wake} onChange={(v) => wakeReplaySet({ id: layer.id, on: v })} />
+      <button
+        type="button"
+        class="check-label"
+        onclick={() => wakeReplaySet({ id: layer.id, on: !wake })}>{$t.wakeReplay}</button
+      >
+    </div>
+    <p class="type-caption hint-xs">{$t.wakeReplayHint}</p>
+  {/if}
 {/if}
 {#if meta}
   <div class="group">
