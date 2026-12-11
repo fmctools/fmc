@@ -73,6 +73,8 @@ export interface SavePayload {
   bin: Uint8Array;
   preview: Blob;
   published: boolean;
+  // the face has the Watch Pro 2's animated image — the store's badge (editor's $animated)
+  animated: boolean;
 }
 
 // openedId — id of the currently-open own record to update in place, resolved by the model
@@ -89,6 +91,7 @@ export const saveFx = createEffect(async (p: SavePayload & { openedId?: string }
   if (p.device !== undefined) fd.set("device", p.device);
   fd.set("owner", p.ownerId);
   fd.set("published", p.published ? "true" : "false");
+  fd.set("animated", p.animated ? "true" : "false");
   fd.set("bin", new Blob([p.bin as BlobPart]), `${p.name || "watchface"}.bin`);
   fd.set("preview", p.preview, "preview.png");
   const col = pb.collection("watchfaces");

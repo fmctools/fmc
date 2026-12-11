@@ -59,6 +59,12 @@
   <a class="open-link" {href} aria-label={$t.open(wf.name)}></a>
   <div class="preview">
     <img src={fileUrl(wf, "preview")} alt={wf.name} loading="lazy" />
+    {#if wf.animated}
+      <!-- under the card's link, so a hover tooltip never shows: the label is for screen readers -->
+      <span class="animated" role="img" aria-label={$t.animated}>
+        <Icon name="animation" size={16} />
+      </span>
+    {/if}
   </div>
   <h3 title={wf.name} class="name type-subtitle">{wf.name}</h3>
   {#if wf.owner && showAuthor}
@@ -183,7 +189,22 @@
     }
   }
   .preview {
+    position: relative;
     margin-bottom: 0.375rem;
+
+    /* in the corner the round dial leaves free, so it never covers the face */
+    .animated {
+      position: absolute;
+      top: 0;
+      right: 0;
+      display: grid;
+      place-items: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 50%;
+      color: var(--color-background);
+      background: var(--color-text);
+    }
 
     img {
       display: block;

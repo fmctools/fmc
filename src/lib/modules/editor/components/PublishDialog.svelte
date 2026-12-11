@@ -23,7 +23,7 @@
     publishFormPatched,
     publishDialogClosed,
   } = marketModel;
-  const { buildCurrentBin, previewBlob } = editorModel;
+  const { buildCurrentBin, previewBlob, $animated: animated } = editorModel;
 
   const deviceOptions = $derived([
     { value: "", label: $t.selectWatch },
@@ -36,6 +36,7 @@
       ...$form,
       ownerId: $user.id,
       published: true,
+      animated: $animated,
       bin: await buildCurrentBin(),
       preview: await previewBlob(),
     });
