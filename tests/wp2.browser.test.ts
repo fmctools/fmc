@@ -225,6 +225,16 @@ test.each([
   expect(() => planInstall(data, st, crc32)).toThrow(why);
 });
 
+test("an App Loader over 64 KiB goes to stub 11 and later, an older stub refuses it", () => {
+  const loader = pack("loader", 65700, 1); // the live loader's size
+
+  expect(planInstall(loader, state({}, 3, MODEL_WP2, 11), crc32).slot).toBe(LOADER_SLOT);
+  expect(() => planInstall(loader, state({}, 3, MODEL_WP2, 10), crc32)).toThrow(/too big/);
+  expect(() =>
+    planInstall(pack("loader", 0x2_0001, 1), state({}, 3, MODEL_WP2, 11), crc32),
+  ).toThrow(/too big/);
+});
+
 test("widget icons go whole to stub 10 and later, cut off for an older stub", async () => {
   const [icons, stripped] = await Promise.all([load(iconsUrl), load(strippedUrl)]);
 
