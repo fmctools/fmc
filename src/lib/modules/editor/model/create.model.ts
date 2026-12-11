@@ -11,9 +11,12 @@ import {
   progressLineColor,
   progressLineFrame,
   progressLineStored,
+  resourceFromCanvas,
   resourceFromFile,
 } from "../core/render/pixels";
 import { glyphSprites, type GlyphSpec } from "../core/render/glyphs";
+import { CLIP_SIZE, procArt } from "../core/render/proc-art";
+import { CLIPS } from "../core/document/proc";
 import {
   addLayer,
   assetsOf,
@@ -36,6 +39,7 @@ import {
   progressLineOf,
   newRing,
   newRings,
+  newProc,
   newSlot,
   type LineSource,
 } from "../core/document/factory";
@@ -74,6 +78,9 @@ export const numberAdded = createEvent();
 export const imageAdded = createEvent();
 /** A Watch Pro 2 animated image (0x82, type 2), seeded from Sun Circle. */
 export const animatedAdded = createEvent();
+/** A Watch 3 Pro widget that draws itself from a list of images (0x82, type 5 clips, 6 a
+ *  DataPulse panel 0..4, 7 calories), with placeholder art in the list. */
+export const procAdded = createEvent<{ type: number; panel?: number }>();
 export const slotAdded = createEvent();
 /** A progress line: one pre-drawn frame per step of its source (see LINE_SOURCES). */
 export const progressLineAdded = createEvent<{ dir: "horizontal" | "vertical"; on: LineSource }>();
@@ -191,6 +198,25 @@ const addNumberFx = attach({
       cache.set(id, { bitmap: r.bitmap });
     }
     return { screen, assets, cache, layer: newNumber([...assets.keys()]) };
+  },
+});
+
+const addProcFx = attach({
+  source: $screen,
+  async effect(screen, { type, panel = 0 }: { type: number; panel?: number }) {
+    const assets = new Map<ImageId, ImageAsset>();
+    const cache = new Map<ImageId, ImageCache>();
+
+    for (const canvas of procArt(type, panel)) {
+      const r = resourceFromCanvas(canvas, 5);
+      const id = newImageId();
+
+      assets.set(id, { id, cf: r.cf, w: r.w, h: r.h, data: r.data });
+      cache.set(id, { bitmap: await createImageBitmap(canvas) });
+    }
+    const size = type === CLIPS ? CLIP_SIZE : undefined;
+
+    return { screen, assets, cache, layer: newProc(type, [...assets.keys()], panel, size) };
   },
 });
 
@@ -426,6 +452,10 @@ sample({
   target: addSlotFx,
 });
 sample({
+  clock: procAdded,
+  target: addProcFx,
+});
+sample({
   clock: progressLineAdded,
   target: addProgressLineFx,
 });
@@ -437,6 +467,7 @@ sample({
     addNumberFx.doneData,
     addSlotFx.doneData,
     addProgressLineFx.doneData,
+    addProcFx.doneData,
   ],
   filter: Boolean,
   fn: ({ screen, assets, layer }) => ({
@@ -452,6 +483,7 @@ sample({
     addNumberFx.doneData,
     addSlotFx.doneData,
     addProgressLineFx.doneData,
+    addProcFx.doneData,
   ],
   filter: Boolean,
   fn: ({ cache }) => cache,
@@ -465,6 +497,7 @@ sample({
     addNumberFx.doneData,
     addSlotFx.doneData,
     addProgressLineFx.doneData,
+    addProcFx.doneData,
   ],
   filter: Boolean,
   fn: ({ layer }) => layer.id,

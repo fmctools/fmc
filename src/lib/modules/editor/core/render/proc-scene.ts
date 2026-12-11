@@ -263,19 +263,20 @@ export function ringBand(ring: number) {
   return { at: CENTRE - r, size: 2 * r, color: RING_COLORS[ring % RING_COLORS.length] };
 }
 
-// type 5: first and last frame of each clip
-const CLIPS = [
+// type 5: first and last frame of each clip, fixed in the stub (wfproc.rs CLIPS), not read from
+// the file: a list shorter than 159 never shows the clips past its end
+export const CLIP_RANGES: readonly (readonly [number, number])[] = [
   [0, 39],
   [40, 89],
   [90, 158],
 ];
 export const FRAME_MS = 33;
 
-export const nextClip = (clip: number) => (clip + 1 < CLIPS.length ? clip + 1 : 0);
+export const nextClip = (clip: number) => (clip + 1 < CLIP_RANGES.length ? clip + 1 : 0);
 
 /** Type 5: the frame `ms` into a clip, which holds its last one. */
 export function frameAt(clip: number, ms: number): number {
-  const [first, last] = CLIPS[clip % CLIPS.length];
+  const [first, last] = CLIP_RANGES[clip % CLIP_RANGES.length];
 
   return Math.min(last, first + Math.max(0, div(ms, FRAME_MS)));
 }

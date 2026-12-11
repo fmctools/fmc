@@ -21,12 +21,22 @@
     ringImageAdded,
     $progressLine: progressLine,
     progressLineColored,
+    framesReplaceRequested,
   } = editorModel;
 
   // native HTML5 drag & drop over the frame list, same shape as TreePanel's layer reorder; the
   // grip drives the same drag by touch, and the row isn't natively draggable while it's held
   let dragIdx = $state<number | null>(null);
   let ringFile = $state<HTMLInputElement | null>(null);
+  let setFiles = $state<HTMLInputElement | null>(null);
+  let setFolder = $state<HTMLInputElement | null>(null);
+
+  function onSet(e: Event & { currentTarget: HTMLInputElement }) {
+    const files = [...(e.currentTarget.files ?? [])];
+
+    e.currentTarget.value = ""; // the same pick again must fire again
+    if (files.length) framesReplaceRequested({ id: layer.id, files });
+  }
   let dropIdx = $state<number | null>(null);
   let gripping = $state(false);
 
@@ -81,6 +91,28 @@
        each slot must hold) and reorderable by drag. -->
   <div class="group">
     <span class="type-label muted-label">{proc ? $t.framesBySlot : $t.framesByValue}</span>
+    <!-- a set is made in one go, not frame by frame: files, a folder or a zip, in name order -->
+    <input
+      bind:this={setFiles}
+      type="file"
+      accept="image/*,.zip"
+      multiple
+      hidden
+      onchange={onSet}
+    />
+    <input bind:this={setFolder} type="file" webkitdirectory hidden onchange={onSet} />
+    <div class="row">
+      <Button size="small" kind="secondary" onClick={() => setFiles?.click()}>
+        <Icon name="photo_library" size={18} />
+        {$t.replaceAllFrames}
+      </Button>
+      <span class="tool-slot" title={$t.fromFolder}>
+        <Button size="small" kind="secondary" onClick={() => setFolder?.click()}>
+          <Icon name="folder_open" size={18} />
+        </Button>
+      </span>
+    </div>
+    <p class="type-caption hint-xs">{$t.replaceAllHint}</p>
     <div class="frames">
       {#each images as ri, i}
         <div

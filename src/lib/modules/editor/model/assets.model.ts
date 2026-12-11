@@ -35,6 +35,8 @@ import { $sim } from "./sim.model";
 import { $screen, $selected } from "./selection.model";
 import { errored } from "./ui.model";
 import { procOf } from "../core/document/proc";
+import { unzip } from "../core/import/zip";
+import { t } from "../i18n-inspector";
 
 /** A hand's pivot before any resize, so repeated resizes scale from the same numbers instead of
  *  re-rounding an already-rounded value. Editor-only and per-session, like the bitmap cache.
@@ -64,6 +66,8 @@ export const $store = combine(
 /** Merge decoded bitmaps into the cache — the one way $cache changes. */
 export const cachePatched = createEvent<ReadonlyMap<ImageId, ImageCache>>();
 export const replaceImageRequested = createEvent<{ id: ImageId; file: File }>();
+/** Every frame of a layer replaced in one undo step: files, a folder or a zip, in name order. */
+export const framesReplaceRequested = createEvent<{ id: NodeId; files: readonly File[] }>();
 /** Blank one frame out, keeping its size: a transparent slot in a value-indexed set is how
  *  blinking is done — the value lands on the empty frame and the widget disappears for a beat. */
 export const clearImageRequested = createEvent<{ id: ImageId }>();
@@ -129,43 +133,82 @@ const accentFx = createEffect(
   },
 );
 
+/** A frame's asset and decoded pixels with a file's image in place of its own. */
+async function replacement(a: ImageAsset, file: Blob) {
+  if (a.cf === 1) {
+    // JPEG stays JPEG — the file's own bytes are the resource, unless it's past the panel
+    let data: Uint8Array = new Uint8Array(await file.arrayBuffer());
+    let bitmap = await createImageBitmap(new Blob([data as BlobPart], { type: "image/jpeg" }));
+    const fit = fitScreen(bitmap.width, bitmap.height);
+    // the browser decodes a PNG under that type too; the watch's JPEG decoder would not
+    const isJpeg = data[0] === 0xff && data[1] === 0xd8;
+
+    if (!isJpeg || fit.w !== bitmap.width || fit.h !== bitmap.height) {
+      data = await encodeBitmap(bitmap, fit.w, fit.h, 1);
+      bitmap = await createImageBitmap(new Blob([data as BlobPart], { type: "image/jpeg" }));
+    }
+
+    return {
+      // never turned, so no running angle either — the inspector would claim the old one
+      asset: { ...a, data, w: bitmap.width, h: bitmap.height, rotate: undefined },
+      // the uploaded file is the new original — drop any pinned resize source
+      cache: { bitmap, original: undefined, rot0: undefined, accent: undefined },
+    };
+  }
+  const fresh = await resourceFromFile(file as File, a.cf);
+
+  return {
+    asset: { ...a, cf: fresh.cf, w: fresh.w, h: fresh.h, data: fresh.data, rotate: undefined },
+    cache: {
+      bitmap: fresh.bitmap ?? (await bitmapOf(fresh)),
+      original: undefined,
+      rot0: undefined,
+      accent: undefined, // a stale tint is the previous image, at the previous size
+    },
+  };
+}
+
 const replaceImageFx = attach({
   source: { doc: $doc, cache: $cache },
   async effect({ doc }, { id, file }: { id: ImageId; file: File }) {
     const a = doc?.images.get(id);
 
-    if (!a) return null;
-    if (a.cf === 1) {
-      // JPEG stays JPEG — the file's own bytes are the resource, unless it's past the panel
-      let data: Uint8Array = new Uint8Array(await file.arrayBuffer());
-      let bitmap = await createImageBitmap(new Blob([data as BlobPart], { type: "image/jpeg" }));
-      const fit = fitScreen(bitmap.width, bitmap.height);
-      // the browser decodes a PNG under that type too; the watch's JPEG decoder would not
-      const isJpeg = data[0] === 0xff && data[1] === 0xd8;
+    return a ? replacement(a, file) : null;
+  },
+});
 
-      if (!isJpeg || fit.w !== bitmap.width || fit.h !== bitmap.height) {
-        data = await encodeBitmap(bitmap, fit.w, fit.h, 1);
-        bitmap = await createImageBitmap(new Blob([data as BlobPart], { type: "image/jpeg" }));
-      }
+const IMAGE_NAME = /\.(png|jpe?g|webp|gif|bmp)$/i;
 
-      return {
-        // never turned, so no running angle either — the inspector would claim the old one
-        asset: { ...a, data, w: bitmap.width, h: bitmap.height, rotate: undefined },
-        // the uploaded file is the new original — drop any pinned resize source
-        cache: { bitmap, original: undefined, rot0: undefined, accent: undefined },
-      };
-    }
-    const fresh = await resourceFromFile(file, a.cf);
+/** The images of a pick in frame order: zips opened, everything sorted by name the way a file
+ *  manager does (frame2 before frame10), folders and dotfiles (macOS's __MACOSX) left out. */
+async function frameFiles(files: readonly File[]): Promise<{ name: string; blob: Blob }[]> {
+  const out: { name: string; blob: Blob }[] = [];
 
-    return {
-      asset: { ...a, cf: fresh.cf, w: fresh.w, h: fresh.h, data: fresh.data, rotate: undefined },
-      cache: {
-        bitmap: fresh.bitmap ?? (await bitmapOf(fresh)),
-        original: undefined,
-        rot0: undefined,
-        accent: undefined, // a stale tint is the previous image, at the previous size
-      },
-    };
+  for (const f of files) {
+    if (/\.zip$/i.test(f.name))
+      for (const [name, bytes] of await unzip(await f.arrayBuffer()))
+        out.push({ name, blob: new Blob([bytes as BlobPart]) });
+    else out.push({ name: f.webkitRelativePath || f.name, blob: f });
+  }
+  return out
+    .filter(({ name }) => IMAGE_NAME.test(name) && !/(^|\/)[._]/.test(name))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+}
+
+/** Every frame of a layer at once, from files, a folder or a zip. The count must be the layer's:
+ *  the frames are indexed by value (or by place, for a Watch 3 Pro widget), so a short or long set
+ *  would shift every one after the gap. */
+const replaceFramesFx = attach({
+  source: { doc: $doc, t },
+  async effect({ doc, t }, { id, files }: { id: NodeId; files: readonly File[] }) {
+    const l = doc ? findLayer(doc, id) : null;
+
+    if (!doc || !l || l.locked) return null;
+    const ids = framesOf(l);
+    const picked = await frameFiles(files);
+
+    if (picked.length !== ids.length) throw new Error(t.framesCount(ids.length, picked.length));
+    return Promise.all(ids.map((fid, i) => replacement(doc.images.get(fid)!, picked[i].blob)));
   },
 });
 
@@ -635,6 +678,27 @@ sample({
   fn: ({ asset, cache }) => new Map([[asset.id, cache]]),
   target: cachePatched,
 });
+sample({
+  clock: framesReplaceRequested,
+  target: replaceFramesFx,
+});
+sample({
+  clock: replaceFramesFx.doneData,
+  filter: Boolean,
+  fn: (done) => ({
+    edit: (doc: Doc) => ({
+      ...doc,
+      images: new Map([...doc.images, ...done.map(({ asset }) => [asset.id, asset] as const)]),
+    }),
+  }),
+  target: committed,
+});
+sample({
+  clock: replaceFramesFx.doneData,
+  filter: Boolean,
+  fn: (done) => new Map(done.map(({ asset, cache }) => [asset.id, cache])),
+  target: cachePatched,
+});
 
 sample({
   clock: resizeImageRequested,
@@ -789,6 +853,7 @@ sample({
 sample({
   clock: [
     replaceImageFx.failData,
+    replaceFramesFx.failData,
     clearImageFx.failData,
     resizeImageFx.failData,
     rotateImageFx.failData,

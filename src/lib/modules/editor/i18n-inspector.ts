@@ -57,6 +57,11 @@ const en = {
   replaceTitle: (info: string) => `${info} — click to replace`,
   downloadPng: "Download PNG",
   clearFrame: "Clear — transparent frame",
+  replaceAllFrames: "Replace all frames…",
+  replaceAllHint: "Several images, a folder or a .zip — in file-name order, one per frame.",
+  fromFolder: "Pick a folder",
+  framesCount: (need: number, got: number) =>
+    `This widget has ${need} frames; ${got} images were picked.`,
 
   // frames
   shownMetric: "shown metric",
@@ -336,6 +341,11 @@ export const t = dict(en, {
     replaceTitle: (info) => `${info} — нажмите, чтобы заменить`,
     downloadPng: "Скачать PNG",
     clearFrame: "Очистить — прозрачный кадр",
+    replaceAllFrames: "Заменить все кадры…",
+    replaceAllHint:
+      "Несколько картинок, папка или .zip — по порядку имён файлов, по одной на кадр.",
+    fromFolder: "Выбрать папку",
+    framesCount: (need, got) => `У виджета ${need} кадров, а выбрано картинок: ${got}.`,
 
     shownMetric: "показанная метрика",
     placeholder: "заглушка",
@@ -610,6 +620,10 @@ export const t = dict(en, {
     replaceTitle: (info) => `${info} — натисніть, щоб замінити`,
     downloadPng: "Завантажити PNG",
     clearFrame: "Очистити — прозорий кадр",
+    replaceAllFrames: "Замінити всі кадри…",
+    replaceAllHint: "Кілька зображень, тека або .zip — за порядком імен файлів, по одному на кадр.",
+    fromFolder: "Вибрати теку",
+    framesCount: (need, got) => `У віджета ${need} кадрів, а вибрано зображень: ${got}.`,
 
     shownMetric: "показана метрика",
     placeholder: "заглушка",
@@ -884,6 +898,12 @@ export const t = dict(en, {
     replaceTitle: (info) => `${info} — toca para reemplazar`,
     downloadPng: "Descargar PNG",
     clearFrame: "Borrar — fotograma transparente",
+    replaceAllFrames: "Reemplazar todos los fotogramas…",
+    replaceAllHint:
+      "Varias imágenes, una carpeta o un .zip, en orden de nombre de archivo, una por fotograma.",
+    fromFolder: "Elegir una carpeta",
+    framesCount: (need, got) =>
+      `Este widget tiene ${need} fotogramas; se eligieron ${got} imágenes.`,
 
     shownMetric: "métrica visible",
     placeholder: "marcador",
@@ -1158,6 +1178,10 @@ export const t = dict(en, {
     replaceTitle: (info) => `${info} — बदलने के लिए क्लिक करें`,
     downloadPng: "PNG डाउनलोड करें",
     clearFrame: "साफ़ करें — पारदर्शी फ़्रेम",
+    replaceAllFrames: "सभी फ़्रेम बदलें…",
+    replaceAllHint: "कई इमेज, एक फ़ोल्डर या .zip — फ़ाइल नाम के क्रम में, हर फ़्रेम के लिए एक।",
+    fromFolder: "फ़ोल्डर चुनें",
+    framesCount: (need, got) => `इस विजेट में ${need} फ़्रेम हैं; ${got} इमेज चुनी गईं।`,
 
     shownMetric: "दिखने वाला मीट्रिक",
     placeholder: "प्लेसहोल्डर",

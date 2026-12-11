@@ -7,6 +7,7 @@
   import { Menu, MenuItem } from "$lib/shared/components/menu";
   import { TAG } from "../core/format";
   import { contains, parentOf } from "../core/document/edits";
+  import { CALORIES, CLIPS, PANELS } from "../core/document/proc";
   import { type Layer, type NodeId, type Screen } from "../core/document/doc";
   import { capsFor } from "../shared/shortcuts";
   import { editorModel } from "../model";
@@ -35,6 +36,7 @@
     numberAdded,
     imageAdded,
     animatedAdded,
+    procAdded,
     deleteRequested,
     duplicateRequested,
     copyRequested,
@@ -315,11 +317,28 @@
         <Icon name="progress_activity" size={22} />
         {$t.kinds.ring}
       </MenuItem>
-      <!-- Rainbow Lollipop's type 4 widget: draws itself, no art; types 5..7 have no real
-           face in the repo to copy their bytes from -->
+      <!-- Rainbow Lollipop's type 4 widget: draws itself, no art -->
       <MenuItem onClick={() => nodeAdded("rings")}>
         <Icon name="radio_button_checked" size={22} />
         {$t.touchRings}
+      </MenuItem>
+      <!-- types 5..7 in the vendor faces' shape, with placeholder art in their image lists; a
+           health panel (1..4) switches to the others in the inspector, weather (0) can't -->
+      <MenuItem onClick={() => procAdded({ type: CLIPS })}>
+        <Icon name="touch_app" size={22} />
+        {$t.tapClips}
+      </MenuItem>
+      <MenuItem onClick={() => procAdded({ type: PANELS, panel: 0 })}>
+        <Icon name="partly_cloudy_day" size={22} />
+        {$t.weatherWidget}
+      </MenuItem>
+      <MenuItem onClick={() => procAdded({ type: PANELS, panel: 1 })}>
+        <Icon name="monitor_heart" size={22} />
+        {$t.healthPanel}
+      </MenuItem>
+      <MenuItem onClick={() => procAdded({ type: CALORIES })}>
+        <Icon name="local_fire_department" size={22} />
+        {$t.caloriesGoal}
       </MenuItem>
       <MenuItem onClick={() => progressLineAdded({ dir: "horizontal", on: "battery" })}>
         <Icon name="linear_scale" size={22} />
