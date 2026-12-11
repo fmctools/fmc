@@ -180,6 +180,8 @@ export class Watch {
   // dials on the watch per the a055 header, side-loaded included; null until one arrives, and
   // then the slot count falls back to installedWf
   headerCount: number | null = null;
+  // ids this connection appended: a watch with no readable serial has no flashedOn record of them
+  flashedNow: number[] = [];
 
   get slots(): WatchSlots {
     return {
@@ -203,11 +205,18 @@ export class Watch {
   // all see the same slots the watch does. Called from both sides of the race: the a055
   // notification, and fetchInfo learning the serial these records are keyed by.
   mergeDials() {
-    const mine = this.serial ? flashedOn(this.serial) : [];
+    const mine = [...(this.serial ? flashedOn(this.serial) : []), ...this.flashedNow];
 
-    this.installedWf = [...this.reportedWf, ...mine.filter((id) => !this.reportedWf.includes(id))];
+    this.installedWf = [...new Set([...this.reportedWf, ...mine])];
     dbg("dials:", this.installedWf, "reported:", this.reportedWf, "flashed here:", mine);
     this.onDials?.([...this.installedWf], this.slots);
+  }
+
+  // that dial no longer takes a slot here: drop this browser's claim on it (see unclaimDial)
+  forgetDial(id: number) {
+    this.flashedNow = this.flashedNow.filter((x) => x !== id);
+    unclaimDial(id);
+    this.mergeDials();
   }
 
   // like in fmc CLI: the advertisement doesn't always carry the service, so match by name and by manufacturer id too
@@ -713,10 +722,25 @@ export class Watch {
 
     const id = dialId(seed || name);
     // §9.5g: old_wf_id names the installed dial this upload overwrites — that's the "slot".
-    // 0 means add a new one. Since the id is derived from the face, a face already on the watch
-    // overwrites *itself*: re-flashing the one you're editing costs no slot and never has to ask
-    // which dial to sacrifice, however many times you do it.
-    const oldId = slot ?? (this.installedWf.includes(id) ? id : 0);
+    // 0 means add a new one. The id is derived from the face, so a re-flash of one already on the
+    // watch targets itself, and the watch refuses both ways of saying so: old == new, and an
+    // append of an id it already has (#49, a Watch 3 Pro on 1.0.1.77; the Pro 2 notes say the
+    // same of old == new). What it takes is a delete, then an append under the same id: the
+    // re-flash keeps its id and costs no slot. Picking that dial in the slot dialog is this case.
+    const oldId = slot === undefined || slot === id ? 0 : slot;
+
+    if (!oldId && this.installedWf.includes(id)) {
+      this.status(`uploading “${name}”…`);
+      // ponytail: the watch pulls a whole file even for a delete, and this one is known to parse,
+      // so a re-flash sends the face twice; a minimal filler (rescue.model's) halves that
+      const gone = await this.deleteDial(id, data);
+
+      dbg("re-flash: delete", id, gone ? "done" : "— the watch didn't have it");
+      if (gone && this.headerCount !== null) this.headerCount--;
+      // either way it isn't on the watch now; the append below puts it back
+      this.reportedWf = this.reportedWf.filter((x) => x !== id);
+      this.forgetDial(id);
+    }
 
     // the watch only refuses an append at the very end of the upload, so check the count up
     // front rather than shipping the whole file over BLE to be told no — the header's count
@@ -810,6 +834,9 @@ export class Watch {
               else if (oldId && oldId !== id) unclaimDial(oldId);
               // no fresh a055 either, so an append bumps the header's count by hand
               if (!oldId && this.headerCount !== null) this.headerCount++;
+              // what this connection put on the watch counts even with no serial to file it
+              // under — the next re-flash has to find it, or it appends a duplicate id (#49)
+              this.flashedNow = [...this.flashedNow.filter((x) => x !== oldId && x !== id), id];
               // the new id joins the list through catalog-names, which the caller writes the
               // moment this resolves — it calls mergeDials() again right after
               this.mergeDials();
@@ -852,8 +879,8 @@ export class Watch {
       }
     };
 
-    // the id list we aimed at is a guess (see oldId above) — when the watch says that dial
-    // isn't there, fall back to a plain append instead of failing the flash
+    // the dial picked in the slot dialog may be one this browser only remembers — when the watch
+    // says it isn't there, fall back to a plain append instead of failing the flash
     await attempt(oldId).catch((e) => {
       if (!(e instanceof StaleSlotError)) throw e;
       // …but a dial a055 listed this session is no guess: the watch has it. Refusing to replace
@@ -872,8 +899,7 @@ export class Watch {
       // that goes: the watch may have refused for a reason we can't read off 0a, and dropping a
       // real dial's name and preview over a guess is not a trade worth making.
       this.reportedWf = this.reportedWf.filter((x) => x !== oldId);
-      unclaimDial(oldId);
-      this.mergeDials();
+      this.forgetDial(oldId);
       if (this.slots.used >= this.capacity)
         throw new NoFreeSlotError(`all ${this.capacity} slots taken`);
       return attempt(0, slot !== undefined);

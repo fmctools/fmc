@@ -187,6 +187,64 @@ test("without a header the merged list and the model's guess decide, as before",
   expect(sent.transfers).toBe(0);
 });
 
+// ---- re-flashing a face that is already on the watch (#49) ----
+// A Watch 3 Pro refuses old == new and an append of an id it has; a delete (new_wf_id = 0) and
+// then an append under the same id is what it took. Records each init2's (old, new) pair.
+const recordingWatch = (w: Watch) => {
+  const init2: [number, number][] = [];
+
+  w.waitFor = async () => new Uint8Array([1]);
+  w.sendData = async (cmd, p) => {
+    if (cmd !== CMD.wfInit2Req) return;
+    const dv = new DataView(p!.buffer, p!.byteOffset);
+
+    init2.push([dv.getUint32(1, true), dv.getUint32(5, true)]);
+    setTimeout(() => w.handlers.get(CMD.wfFinishAck1)?.(new Uint8Array([1])));
+  };
+  return init2;
+};
+const ID = dialId("rec1");
+
+test("a re-flash deletes the dial, then appends it under the same id", async () => {
+  const w = watchWith([]);
+
+  await announce(w, [1, 6, 7, 7], [1, 2, 3, 4, 5, 6, ID]); // full: only the delete makes room
+  const init2 = recordingWatch(w);
+
+  await w.uploadWatchface(BIN, undefined, "rec1");
+  expect(init2).toEqual([
+    [ID, 0],
+    [0, ID],
+  ]);
+  expect(w.slots).toEqual({ used: 7, capacity: 7 });
+  expect(w.installedWf).toContain(ID);
+});
+
+test("picking the face's own dial in the slot dialog takes the same path", async () => {
+  const w = watchWith([1, 2, ID]);
+  const init2 = recordingWatch(w);
+
+  await w.uploadWatchface(BIN, ID, "rec1");
+  expect(init2).toEqual([
+    [ID, 0],
+    [0, ID],
+  ]);
+});
+
+test("a face flashed on this connection is found again without a serial", async () => {
+  const w = watchWith([1, 2], null);
+  const init2 = recordingWatch(w);
+
+  await w.uploadWatchface(BIN, undefined, "rec1");
+  await w.uploadWatchface(BIN, undefined, "rec1");
+  expect(init2).toEqual([
+    [0, ID],
+    [ID, 0],
+    [0, ID],
+  ]);
+  expect(w.installedWf).toEqual([1, 2, ID]);
+});
+
 test("a malformed header is ignored and the fallback stays", async () => {
   const w = watchWith([]);
 
