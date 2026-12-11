@@ -327,7 +327,8 @@ function refTailBytes(j: FaceNode, resources: Resource[], offsets: number[]): Ui
 
     if (idx < 0 || idx >= resources.length)
       throw new Error(`tag ${j.tag}: resource ${idx} out of range`);
-    if (k > 0 && idx !== images[k - 1] + 1)
+    // ref 0x01 holds an absolute offset per frame, so its frames may repeat or come in any order
+    if (k > 0 && j.refType !== 0x01 && idx !== images[k - 1] + 1)
       throw new Error(`tag ${j.tag}: frame indices must be consecutive, not ${images}`);
   }
   const b = [j.refType!, images.length & 0xff, images.length >> 8];
