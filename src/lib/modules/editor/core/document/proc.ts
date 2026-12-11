@@ -150,6 +150,11 @@ export function withAnimBody(l: Layer, patch: Partial<Anim>): readonly Extra[] |
 export const animatedIn = (layers: readonly Layer[]): Layer[] =>
   layers.flatMap((l) => (l.kind === "group" ? animatedIn(l.children) : animOf(l) ? [l] : []));
 
+/** Something here moves on the watch: a Watch Pro 2's animated image, which plays on wake, or a
+ *  Watch 3 Pro's clips (type 5), which play on a tap. What the store's "animated" badge means. */
+export const movesIn = (layers: readonly Layer[]): boolean =>
+  animatedIn(layers).length > 0 || hasProc(layers, CLIPS);
+
 /** Values the firmware report says it handles badly or not at all, for the panel to point out. The
  *  editor still lets them through: these are what is known, not what is proven safe. */
 export type AnimIssue = "duration" | "flags" | "angle" | "radius";

@@ -19,7 +19,7 @@ import {
 } from "../core/document/doc";
 import { screenMemory, TAG, type ScreenMemory } from "../core/format";
 import { watchSupport, type Support } from "../core/document/support";
-import { animatedIn } from "../core/document/proc";
+import { movesIn } from "../core/document/proc";
 
 interface History {
   readonly undo: readonly Doc[];
@@ -57,11 +57,8 @@ export const $memory = $doc.map((doc): Partial<Record<"main" | "aod", ScreenMemo
   );
 });
 
-/** The face carries the Watch Pro 2's animated image (0x82, type 2) on some screen: saved as the
- *  record's `animated`, which the store badges. */
-export const $animated = $doc.map((doc) =>
-  Boolean(doc?.screens.some((s) => animatedIn(s.layers).length)),
-);
+/** Something on the face moves (see movesIn): saved as the record's `animated`, the store's badge. */
+export const $animated = $doc.map((doc) => Boolean(doc?.screens.some((s) => movesIn(s.layers))));
 
 /** Where the face can go (core/document/support.ts). ponytail: as costly as $memory, same cure. */
 export const $support = $doc.map((doc): Support => (doc ? watchSupport(doc) : null));
