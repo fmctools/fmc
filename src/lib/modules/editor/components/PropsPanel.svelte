@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Inspector for the selected node, in four sections: where it sits, how its pixels are
-  // toned, what data it shows, and the bitmaps it draws. The shared field chrome lives here so the sections carry only
+  // Inspector for the selected node, in five sections: where it sits, how its pixels are
+  // toned, what data it shows, the bitmaps it draws, and how it moves (an animated image only). The shared field chrome lives here so the sections carry only
   // what is theirs.
   import { Button } from "$lib/shared/components/button";
   import { Icon } from "$lib/shared/components/icon";
@@ -9,6 +9,7 @@
   import Adjust from "./props/adjust.svelte";
   import Source from "./props/source.svelte";
   import Frames from "./props/frames.svelte";
+  import Animation from "./props/animation.svelte";
   import { editorModel } from "../model";
   import { t } from "../i18n-inspector";
   const { $doc: doc, $selected: selected, invertColorsRequested } = editorModel;
@@ -28,6 +29,7 @@
       <PanelSection title={$t.color}><Adjust {layer} /></PanelSection>
       <PanelSection title={$t.data}><Source {layer} /></PanelSection>
       <PanelSection title={$t.art}><Frames {layer} /></PanelSection>
+      <PanelSection title={$t.animation}><Animation {layer} /></PanelSection>
     </fieldset>
   {:else}
     <p class="hint type-small">{$t.nothingSelected}</p>

@@ -5,11 +5,13 @@
   // says 2), so nothing here can produce a widget type the watch's table does not hold.
   // The raw fields, read by the firmware but not yet confirmed on a watch, sit folded under
   // "advanced" and keep their offsets as names until tests on a watch say what they do.
+  // Above them, a timeline plays or scrubs the motion on its own clock, apart from the simulator's.
   import { Input } from "$lib/shared/components/input";
   import { Slider } from "$lib/shared/components/slider";
   import { Switch } from "$lib/shared/components/switch";
   import { Tabs } from "$lib/shared/components/tabs";
   import { Button } from "$lib/shared/components/button";
+  import { Icon } from "$lib/shared/components/icon";
   import {
     ANIM_LIMITS,
     ANIM_PRESETS,
@@ -23,18 +25,34 @@
     type Anim,
   } from "../../core/document/proc";
   import type { Layer } from "../../core/document/doc";
-  import { animPath } from "../../core/render/anim";
+  import { animEndMs, animPath } from "../../core/render/anim";
   import { editorModel } from "../../model";
   import { t } from "../../i18n-inspector";
   import { num } from "./patch";
 
-  const { animPatched } = editorModel;
+  const { animPatched, animSectionClosed, simPatched, $sim: sim, $animValue: value } = editorModel;
 
   const { layer }: { layer: Layer } = $props();
   const anim = $derived(animOf(layer));
   const issues = $derived(anim ? animIssues(anim) : []);
   const preset = $derived(anim ? presetOf(anim) : null);
   const presetInfo = $derived(ANIM_PRESETS.find((p) => p.id === preset));
+
+  // the timeline: a wake replayed now, or the canvas held at a moment (and a value) by hand
+  const end = $derived(anim ? animEndMs(anim) : 0);
+  const scrub = $derived($sim.scrub);
+  const play = () => simPatched({ wakeAt: Date.now(), scrub: null });
+  const follow = () => simPatched({ scrub: null });
+  const at = (ms: number) => simPatched({ scrub: { ms, value: scrub?.value ?? null } });
+  const valueAt = (v: number) => simPatched({ scrub: { ms: scrub?.ms ?? end, value: v } });
+  // a held canvas is let go once this layer's controls leave the screen: another layer picked,
+  // the panel switched, the phone's sheet closed. Keyed on the id, so an edit doesn't let go
+  const animId = $derived(anim ? layer.id : null);
+
+  $effect(() => {
+    if (animId === null) return;
+    return () => animSectionClosed();
+  });
 
   // the motion drawn on a square just big enough for it (and the point it starts from), 10% margin
   const path = $derived(anim ? animPath(anim) : []);
@@ -95,6 +113,23 @@
 
 {#if anim}
   <p class="type-caption hint-xs">{$t.animHint}</p>
+
+  <div class="row">
+    <Button size="small" kind="secondary" onClick={play}>
+      <Icon name="play_arrow" size={18} />
+      {$t.animPlay}
+    </Button>
+    <Button size="small" kind="ghost" disabled={!scrub} onClick={follow}>
+      <Icon name="sync" size={18} />
+      {$t.animFollow}
+    </Button>
+  </div>
+  <span class="type-label muted-label">{$t.animAt}</span>
+  <Slider min={0} max={Math.max(end, 1)} step={10} value={scrub?.ms ?? end} onInput={at} />
+  {#if $value !== null}
+    <span class="type-label muted-label">{$t.animValue}</span>
+    <Slider min={0} max={100} step={1} value={$value} onInput={valueAt} />
+  {/if}
 
   <span class="type-label muted-label">{$t.animPresets}</span>
   {#each GROUPS as g (g)}
@@ -259,6 +294,10 @@
 {/if}
 
 <style>
+  .row {
+    display: flex;
+    gap: 0.5rem;
+  }
   .warn {
     color: var(--color-error);
   }

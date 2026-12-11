@@ -226,7 +226,7 @@ export interface Sim {
   clipAt: number | null;
   /** When the screen last "woke", for the animated image (0x82 type 2); null = at rest. */
   wakeAt: number | null;
-  /** The Animation tab's timeline: hold animated images at `ms` into the sweep, and at `value`
+  /** The animation section's timeline: hold animated images at `ms` into the sweep, and at `value`
    *  (0..100, null = what their source reads). null = follow the clock and the simulator. */
   scrub: { ms: number; value: number | null } | null;
   // widget-slot (0x85) imgs[0] is an on-watch "tap to configure" placeholder — the real
