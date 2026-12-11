@@ -509,7 +509,8 @@ const frameHex = (f: Frame) => {
 function toNode(layer: Layer, runAt: ReadonlyMap<string, number[]>): FaceNode {
   const l = layer.kind === "ring" && !layer.frames.length ? bareRing(layer) : layer;
   const subs: FaceNode[] = [];
-  const imgs = (f: readonly ImageId[]) => runAt.get(f.join(" "))!;
+  const imgs = (f: readonly ImageId[], refType: number | undefined) =>
+    runAt.get(runKey(f, refType))!;
 
   if (l.kind === "raw") {
     const n: FaceNode = { tag: l.tag };
@@ -518,7 +519,7 @@ function toNode(layer: Layer, runAt: ReadonlyMap<string, number[]>): FaceNode {
     if (l.prefix != null) n.prefix = l.prefix;
     if (l.frames) {
       n.refType = l.refType;
-      n.images = imgs(l.frames);
+      n.images = imgs(l.frames, l.refType);
     }
     if (l.children) n.subs = l.children.map((c) => toNode(c, runAt));
     else if (l.bytes != null && !l.frames) n.hex = l.bytes;
@@ -541,7 +542,7 @@ function toNode(layer: Layer, runAt: ReadonlyMap<string, number[]>): FaceNode {
 
   if (frames.length) {
     st.refType = l.refType ?? 0x61;
-    st.images = imgs(frames);
+    st.images = imgs(frames, st.refType);
   } else if (l.tail) st.tail = l.tail;
   subs.push(st);
   if (l.conditions.length)
@@ -579,12 +580,22 @@ function toNode(layer: Layer, runAt: ReadonlyMap<string, number[]>): FaceNode {
  *  Corpus check: first-use order matches the on-disk order in all 9 fixtures, and identical runs
  *  are common (Function has 14 groups of them) while partial overlaps never occur — so the reuse
  *  path is the one that actually runs, and the duplication path is the safety net for edits. */
+// ref 0x01 names every frame by its own absolute offset, so a run that repeats a frame (a clip's
+// held poses) points at one copy of it; 0x61/0x71 walk consecutive blocks and need the run laid
+// out in order. The key keeps the two apart: the same frames may be both in one face.
+const runKey = (f: readonly ImageId[], refType: number | undefined) =>
+  (refType === 0x01 ? "@" : "") + f.join(" ");
+
 function layoutImages(doc: Doc) {
-  const runs: (readonly ImageId[])[] = [];
+  const runs: { frames: readonly ImageId[]; refType: number | undefined }[] = [];
   const collect = (l: Layer) => {
     const f = framesOf(l);
 
-    if (f.length) runs.push(f);
+    if (f.length)
+      runs.push({
+        frames: f,
+        refType: l.kind === "raw" ? l.refType : ((l as { refType?: number }).refType ?? 0x61),
+      });
     if (l.kind === "group") l.children.forEach(collect);
     if (l.kind === "raw") l.children?.forEach(collect);
   };
@@ -595,10 +606,32 @@ function layoutImages(doc: Doc) {
   const runAt = new Map<string, number[]>();
   const firstAt = new Map<ImageId, number>();
 
-  for (const run of runs) {
-    const key = run.join(" ");
+  const place = (id: ImageId) => {
+    const a = doc.images.get(id);
+
+    if (!a) throw new Error(`layer references a missing asset: ${id}`);
+    if (!firstAt.has(id)) firstAt.set(id, resources.length);
+    resources.push({
+      cf: a.cf,
+      w: a.w,
+      h: a.h,
+      data: a.data,
+      ...(a.adjust ? { adjust: a.adjust } : {}),
+    });
+    return resources.length - 1;
+  };
+
+  for (const { frames: run, refType } of runs) {
+    const key = runKey(run, refType);
 
     if (runAt.has(key)) continue;
+    if (refType === 0x01) {
+      runAt.set(
+        key,
+        run.map((id) => firstAt.get(id) ?? place(id)),
+      );
+      continue;
+    }
     const seen = run.map((id) => firstAt.get(id));
     const reusable = seen.every((v, i) => v != null && (i === 0 || v === seen[i - 1]! + 1));
 
@@ -608,20 +641,7 @@ function layoutImages(doc: Doc) {
     }
     const idx: number[] = [];
 
-    for (const id of run) {
-      const a = doc.images.get(id);
-
-      if (!a) throw new Error(`layer references a missing asset: ${id}`);
-      idx.push(resources.length);
-      if (!firstAt.has(id)) firstAt.set(id, resources.length);
-      resources.push({
-        cf: a.cf,
-        w: a.w,
-        h: a.h,
-        data: a.data,
-        ...(a.adjust ? { adjust: a.adjust } : {}),
-      });
-    }
+    for (const id of run) idx.push(place(id));
     runAt.set(key, idx);
   }
   return { resources, runAt };
