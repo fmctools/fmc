@@ -10,9 +10,9 @@ import { toLegacy, type Doc, type Layer } from "./doc";
 export const THEME_SOURCE = 0x99;
 
 /**
- * `none`: a widget no watch knows. `pro3Only`: one a Watch Pro 2 would boot-loop on.
- * `pro2Converts`: a Pro 2 needs the converted export. `pro2Drops`: it runs there, minus a widget.
- * null: nothing to say.
+ * `none`: a widget no watch knows. `pro3Only`: one a stock Watch Pro 2 would boot-loop on, which
+ * stub PRO2_FACES_STUB draws (the install asks the watch). `pro2Converts`: a Pro 2 needs the
+ * converted export. `pro2Drops`: stock runs it minus a widget, the stub draws it. null: nothing to say.
  */
 export type Support = "none" | "pro3Only" | "pro2Converts" | "pro2Drops" | null;
 

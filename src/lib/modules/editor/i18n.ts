@@ -2,6 +2,7 @@
 // tree, the publish / shortcuts / font-sprite dialogs and the messages the editor models raise.
 // The inspector and simulator have theirs in i18n-inspector.ts.
 import { dict, plural } from "$lib/shared/i18n";
+import { PRO2_FACES_STUB } from "./core/format/compat";
 
 export const t = dict(
   {
@@ -19,10 +20,10 @@ export const t = dict(
     addLayersFrom: "Add layers from watchfaces",
     support: {
       none: "No supported watch can take this face: it has a widget of an unknown type.",
-      pro3Only: "Watch 3 Pro only: a Watch Pro 2 would restart in a loop on this face.",
+      pro3Only: `Watch 3 Pro widget: a Watch Pro 2 needs App Loader stub ${PRO2_FACES_STUB} or newer to draw it, and stock firmware refuses the install.`,
       pro2Converts:
         "Uses Watch 3 Pro image formats or data: a Watch Pro 2 gets them converted on install. Export for Watch Pro 2 also fixes the colour theme.",
-      pro2Drops: "Watch 3 Pro. A Watch Pro 2 runs it without the touch widget.",
+      pro2Drops: `Watch 3 Pro. A Watch Pro 2 draws the touch rings with App Loader stub ${PRO2_FACES_STUB} or newer; on stock firmware it runs without them.`,
     },
     exportBin: "Export .bin",
     exportPro2: "Export for Watch Pro 2",
@@ -85,6 +86,7 @@ export const t = dict(
     imageFile: "Image…",
     emptyImage: "Empty image",
     animTab: "Animation",
+    touchRings: "Touch rings (Watch 3 Pro)",
     animatedLayer: "Animated layer",
     handFile: "Hand…",
     progressLine: "Progress line",
@@ -221,10 +223,10 @@ export const t = dict(
       addLayersFrom: "Добавить слои из циферблатов",
       support: {
         none: "Ни одни поддерживаемые часы не примут этот циферблат: в нём виджет неизвестного типа.",
-        pro3Only: "Только Watch 3 Pro: Watch Pro 2 на этом циферблате зациклится на перезагрузке.",
+        pro3Only: `Виджет Watch 3 Pro: Watch Pro 2 нарисует его только со stub от App Loader ${PRO2_FACES_STUB} или новее, на стоковой прошивке установка откажет.`,
         pro2Converts:
           "Использует форматы изображений или данные Watch 3 Pro: при установке на Watch Pro 2 они переводятся сами. «Экспорт для Watch Pro 2» вдобавок закрепляет цветовую тему.",
-        pro2Drops: "Watch 3 Pro. На Watch Pro 2 работает без виджета касания.",
+        pro2Drops: `Watch 3 Pro. Watch Pro 2 рисует кольца касания со stub от App Loader ${PRO2_FACES_STUB} или новее, на стоковой прошивке работает без них.`,
       },
       exportBin: "Экспорт .bin",
       exportPro2: "Экспорт для Watch Pro 2",
@@ -281,6 +283,7 @@ export const t = dict(
       imageFile: "Изображение…",
       emptyImage: "Пустое изображение",
       animTab: "Анимация",
+      touchRings: "Кольца касания (Watch 3 Pro)",
       animatedLayer: "Анимированный слой",
       handFile: "Стрелка…",
       progressLine: "Полоса прогресса",
@@ -405,11 +408,10 @@ export const t = dict(
       addLayersFrom: "Додати шари з циферблатів",
       support: {
         none: "Жоден підтримуваний годинник не прийме цей циферблат: у ньому віджет невідомого типу.",
-        pro3Only:
-          "Лише Watch 3 Pro: Watch Pro 2 на цьому циферблаті циклічно перезавантажуватиметься.",
+        pro3Only: `Віджет Watch 3 Pro: Watch Pro 2 намалює його лише зі stub від App Loader ${PRO2_FACES_STUB} або новішим, на стоковій прошивці встановлення відмовить.`,
         pro2Converts:
           "Використовує формати зображень або дані Watch 3 Pro: під час встановлення на Watch Pro 2 вони переводяться самі. «Експорт для Watch Pro 2» ще й закріплює колірну тему.",
-        pro2Drops: "Watch 3 Pro. На Watch Pro 2 працює без віджета дотику.",
+        pro2Drops: `Watch 3 Pro. Watch Pro 2 малює кільця дотику зі stub від App Loader ${PRO2_FACES_STUB} або новішим, на стоковій прошивці працює без них.`,
       },
       exportBin: "Експорт .bin",
       exportPro2: "Експорт для Watch Pro 2",
@@ -466,6 +468,7 @@ export const t = dict(
       imageFile: "Зображення…",
       emptyImage: "Порожнє зображення",
       animTab: "Анімація",
+      touchRings: "Кільця дотику (Watch 3 Pro)",
       animatedLayer: "Анімований шар",
       handFile: "Стрілка…",
       progressLine: "Смуга прогресу",
@@ -590,10 +593,10 @@ export const t = dict(
       addLayersFrom: "Añadir capas de esferas",
       support: {
         none: "Ningún reloj compatible acepta esta esfera: tiene un widget de tipo desconocido.",
-        pro3Only: "Solo Watch 3 Pro: un Watch Pro 2 se reiniciaría en bucle con esta esfera.",
+        pro3Only: `Widget del Watch 3 Pro: un Watch Pro 2 lo dibuja solo con el stub de App Loader ${PRO2_FACES_STUB} o posterior; con el firmware de fábrica la instalación se rechaza.`,
         pro2Converts:
           "Usa formatos de imagen o datos del Watch 3 Pro: al instalarla en un Watch Pro 2 se convierten solos. «Exportar para Watch Pro 2» además fija el tema de color.",
-        pro2Drops: "Watch 3 Pro. En un Watch Pro 2 funciona sin el widget táctil.",
+        pro2Drops: `Watch 3 Pro. Un Watch Pro 2 dibuja los anillos táctiles con el stub de App Loader ${PRO2_FACES_STUB} o posterior; con el firmware de fábrica funciona sin ellos.`,
       },
       exportBin: "Exportar .bin",
       exportPro2: "Exportar para Watch Pro 2",
@@ -650,6 +653,7 @@ export const t = dict(
       imageFile: "Imagen…",
       emptyImage: "Imagen vacía",
       animTab: "Animación",
+      touchRings: "Anillos táctiles (Watch 3 Pro)",
       animatedLayer: "Capa animada",
       handFile: "Manecilla…",
       progressLine: "Barra de progreso",
@@ -774,10 +778,10 @@ export const t = dict(
       addLayersFrom: "वॉच फ़ेस से लेयर जोड़ें",
       support: {
         none: "कोई समर्थित घड़ी यह फ़ेस नहीं ले सकती: इसमें अज्ञात टाइप का विजेट है।",
-        pro3Only: "सिर्फ़ Watch 3 Pro: Watch Pro 2 इस फ़ेस पर बार-बार रीस्टार्ट होगी।",
+        pro3Only: `Watch 3 Pro विजेट: Watch Pro 2 इसे सिर्फ़ App Loader stub ${PRO2_FACES_STUB} या नए के साथ दिखाती है, स्टॉक फ़र्मवेयर पर इंस्टॉल नहीं होगा।`,
         pro2Converts:
           "Watch 3 Pro के इमेज फ़ॉर्मेट या डेटा का इस्तेमाल करता है: Watch Pro 2 पर इंस्टॉल करते समय वे अपने-आप बदल जाते हैं। “Watch Pro 2 के लिए एक्सपोर्ट” कलर थीम भी तय कर देता है।",
-        pro2Drops: "Watch 3 Pro। Watch Pro 2 पर यह टच विजेट के बिना चलता है।",
+        pro2Drops: `Watch 3 Pro। Watch Pro 2 App Loader stub ${PRO2_FACES_STUB} या नए के साथ टच रिंग दिखाती है; स्टॉक फ़र्मवेयर पर यह उनके बिना चलता है।`,
       },
       exportBin: ".bin एक्सपोर्ट",
       exportPro2: "Watch Pro 2 के लिए एक्सपोर्ट",
@@ -834,6 +838,7 @@ export const t = dict(
       imageFile: "इमेज…",
       emptyImage: "खाली इमेज",
       animTab: "एनिमेशन",
+      touchRings: "टच रिंग (Watch 3 Pro)",
       animatedLayer: "एनिमेटेड लेयर",
       handFile: "सुई…",
       progressLine: "प्रोग्रेस लाइन",

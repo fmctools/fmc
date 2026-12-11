@@ -35,6 +35,7 @@ import {
   newProgressLine,
   progressLineOf,
   newRing,
+  newRings,
   newSlot,
   type LineSource,
 } from "../core/document/factory";
@@ -58,7 +59,8 @@ import { selectAdded, withAssets } from "./edit.model";
 export type WidgetKind = "image" | "hand";
 
 // ---- events ----
-export const nodeAdded = createEvent<"group" | "ring">();
+/** Plain nodes with no art to load: a group, an arc ring, the Watch 3 Pro touch rings (type 4). */
+export const nodeAdded = createEvent<"group" | "ring" | "rings">();
 export const widgetAdded = createEvent<{ kind: WidgetKind; files: File[] }>();
 /** Rasterize a set of labels into the target widget's frames: the ten digits of a number, the
  *  labels of a value-indexed set. Replaces what the layer draws — the layer itself stays. */
@@ -396,7 +398,7 @@ sample({
   clock: nodeAdded,
   source: $screen,
   fn: (screen, kind) => {
-    const layer = kind === "group" ? newGroup() : newRing();
+    const layer = kind === "group" ? newGroup() : kind === "rings" ? newRings() : newRing();
 
     return { edit: (doc: Doc) => addLayer(doc, screen, layer), added: layer.id };
   },

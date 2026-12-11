@@ -315,6 +315,12 @@
         <Icon name="progress_activity" size={22} />
         {$t.kinds.ring}
       </MenuItem>
+      <!-- Rainbow Lollipop's type 4 widget: draws itself, no art; types 5..7 have no real
+           face in the repo to copy their bytes from -->
+      <MenuItem onClick={() => nodeAdded("rings")}>
+        <Icon name="radio_button_checked" size={22} />
+        {$t.touchRings}
+      </MenuItem>
       <MenuItem onClick={() => progressLineAdded({ dir: "horizontal", on: "battery" })}>
         <Icon name="linear_scale" size={22} />
         {$t.progressLine}
