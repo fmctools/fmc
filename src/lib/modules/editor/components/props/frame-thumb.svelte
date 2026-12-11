@@ -15,6 +15,20 @@
   const { $doc: doc, $cache: cache, replaceImageRequested, clearImageRequested } = editorModel;
 
   const asset = $derived($doc?.images.get(id));
+  const bitmap = $derived($cache.get(id)?.bitmap);
+
+  // the decoded bitmap drawn at thumbnail size: no full-size canvas and no PNG encode per frame,
+  // which is what made a 159-frame widget (Briqbot) stall the inspector
+  function draw(c: HTMLCanvasElement) {
+    const w = asset?.w || 1,
+      h = asset?.h || 1;
+    const k = Math.min(1, (size * 16 * devicePixelRatio) / Math.max(w, h));
+
+    c.width = Math.max(1, Math.round(w * k));
+    c.height = Math.max(1, Math.round(h * k));
+    c.style.width = `${c.width / devicePixelRatio / 16}rem`;
+    if (bitmap) c.getContext("2d")?.drawImage(bitmap, 0, 0, c.width, c.height);
+  }
 
   function download() {
     const a = document.createElement("a");
@@ -31,7 +45,7 @@
     class="thumb"
     style="--max: {size}rem"
   >
-    <img src={thumbURL($doc?.images, $cache, id)} alt={id} />
+    <canvas {@attach draw} aria-label={id}></canvas>
     <input
       type="file"
       accept="image/*"
@@ -69,7 +83,7 @@
       )
       0 0 / 0.75rem 0.75rem;
 
-    img {
+    canvas {
       display: block;
       max-width: var(--max);
       max-height: var(--max);
