@@ -78,6 +78,7 @@
   } = marketModel;
   const {
     $doc: doc,
+    $animated: animated,
     $memory: memory,
     $support: support,
     $store: store,
@@ -257,6 +258,7 @@
         name: $doc?.name || "Custom",
         ownerId: u.id,
         published: $openedWf?.published ?? false,
+        animated: $animated,
         bin: await buildCurrentBin(),
         preview: await previewBlob(),
       });

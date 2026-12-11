@@ -59,6 +59,13 @@
   <a class="open-link" {href} aria-label={$t.open(wf.name)}></a>
   <div class="preview">
     <img src={fileUrl(wf, "preview")} alt={wf.name} loading="lazy" />
+    {#if wf.animated}
+      <!-- above the card's link so its tooltip shows on hover, and a link to the same face so a
+           click on it still opens the face; out of the tab order, the card's link is the stop -->
+      <a class="animated" {href} tabindex="-1" title={$t.animated} aria-label={$t.animated}>
+        <Icon name="animation" size={16} />
+      </a>
+    {/if}
   </div>
   <h3 title={wf.name} class="name type-subtitle">{wf.name}</h3>
   {#if wf.owner && showAuthor}
@@ -183,7 +190,23 @@
     }
   }
   .preview {
+    position: relative;
     margin-bottom: 0.375rem;
+
+    /* in the corner the round dial leaves free, so it never covers the face */
+    .animated {
+      position: absolute;
+      z-index: 2;
+      top: 0;
+      right: 0;
+      display: grid;
+      place-items: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 50%;
+      color: var(--color-background);
+      background: var(--color-text);
+    }
 
     img {
       display: block;
