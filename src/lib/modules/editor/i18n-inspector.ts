@@ -70,6 +70,8 @@ const en = {
   panel: "Panel",
   framesBySlot: "images · index = place in the widget",
   weatherPanel: "Weather has 88 images of its own, so it doesn't switch to another panel.",
+  wakeReplay: "Replay clip 1 when the screen wakes",
+  wakeReplayHint: "Needs App Loader firmware stub 13 on a Watch Pro 2; older firmware ignores it.",
   ringsWidget:
     "Watch 3 Pro widget (type 4): the ring follows the finger around the screen's centre, so the layer doesn't move.",
   procWidget: (type: number) =>
@@ -353,6 +355,9 @@ export const t = dict(en, {
     panel: "Панель",
     framesBySlot: "изображения · индекс = место в виджете",
     weatherPanel: "У погоды свои 88 изображений, поэтому на другую панель она не переключается.",
+    wakeReplay: "Клип 1 заново при пробуждении",
+    wakeReplayHint:
+      "Нужна прошивка App Loader со stub 13 на Watch Pro 2; старая прошивка это игнорирует.",
     ringsWidget:
       "Виджет Watch 3 Pro (тип 4): кольцо следует за пальцем вокруг центра экрана, поэтому слой не двигается.",
     procWidget: (type) =>
@@ -631,6 +636,9 @@ export const t = dict(en, {
     panel: "Панель",
     framesBySlot: "зображення · індекс = місце у віджеті",
     weatherPanel: "У погоди власні 88 зображень, тому на іншу панель вона не перемикається.",
+    wakeReplay: "Кліп 1 знову при пробудженні",
+    wakeReplayHint:
+      "Потрібна прошивка App Loader зі stub 13 на Watch Pro 2; стара прошивка це ігнорує.",
     ringsWidget:
       "Віджет Watch 3 Pro (тип 4): кільце йде за пальцем навколо центра екрана, тому шар не рухається.",
     procWidget: (type) =>
@@ -911,6 +919,9 @@ export const t = dict(en, {
     panel: "Panel",
     framesBySlot: "imágenes · índice = lugar en el widget",
     weatherPanel: "El tiempo tiene 88 imágenes propias, así que no cambia a otro panel.",
+    wakeReplay: "Repetir el clip 1 al despertar la pantalla",
+    wakeReplayHint:
+      "Requiere el firmware App Loader con stub 13 en un Watch Pro 2; el firmware anterior lo ignora.",
     ringsWidget:
       "Widget del Watch 3 Pro (tipo 4): el anillo sigue el dedo alrededor del centro de la pantalla, así que la capa no se mueve.",
     procWidget: (type) =>
@@ -1189,6 +1200,9 @@ export const t = dict(en, {
     panel: "पैनल",
     framesBySlot: "इमेज · इंडेक्स = विजेट में जगह",
     weatherPanel: "मौसम की अपनी 88 इमेज हैं, इसलिए यह दूसरे पैनल में नहीं बदलता।",
+    wakeReplay: "स्क्रीन जागने पर क्लिप 1 फिर से चलाएँ",
+    wakeReplayHint:
+      "Watch Pro 2 पर stub 13 वाला App Loader फ़र्मवेयर चाहिए; पुराना फ़र्मवेयर इसे अनदेखा करता है।",
     ringsWidget:
       "Watch 3 Pro विजेट (टाइप 4): रिंग स्क्रीन के केंद्र के चारों ओर उंगली के साथ चलती है, इसलिए लेयर नहीं हिलती।",
     procWidget: (type) =>

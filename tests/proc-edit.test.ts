@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { buildBin, hex, parseBin, TAG } from "$lib/modules/editor/core/format";
 import { procWidgets } from "$lib/modules/editor/core/format/compat";
 import { fromLegacy, toLegacy, type Layer } from "$lib/modules/editor/core/document/doc";
-import { patchLayer, withPanel } from "$lib/modules/editor/core/document/edits";
+import { patchLayer, withPanel, withWakeReplay } from "$lib/modules/editor/core/document/edits";
 import { procOf } from "$lib/modules/editor/core/document/proc";
 import { watchSupport } from "$lib/modules/editor/core/document/support";
 import { resizable, rotatable } from "$lib/modules/editor/core/render/overlay";
@@ -138,5 +138,28 @@ describe("where the face can go", () => {
 
     face.resources[preview] = squares(1, 28, 8, 8)[0];
     expect(support(buildBin(face))).toBeNull();
+  });
+});
+
+describe("clips replay on wake", () => {
+  test("the switch sets byte 0x14 of a clip widget and only that byte", () => {
+    const { doc, id } = open({ type: 5, images: [0] });
+    const on = withWakeReplay(doc, id, true);
+
+    expect(procOf(on.screens[0].layers[0])).toEqual({ type: 5, panel: 1 });
+    expect(hex(buildBin(toLegacy(on)))).toBe(
+      hex(faceBin([procNode({ type: 5, sub: 1, images: [0] })], squares(1))),
+    );
+    expect(hex(buildBin(toLegacy(withWakeReplay(on, id, false))))).toBe(
+      hex(buildBin(toLegacy(doc))),
+    );
+  });
+
+  test("a panel or the calories have no such switch", () => {
+    for (const type of [6, 7]) {
+      const { doc, id } = open({ type, sub: 2, images: thirteen });
+
+      expect(withWakeReplay(doc, id, true)).toBe(doc);
+    }
   });
 });

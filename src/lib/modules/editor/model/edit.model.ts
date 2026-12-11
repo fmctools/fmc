@@ -26,6 +26,7 @@ import {
   ungroup,
   withAnim,
   withPanel,
+  withWakeReplay,
   wrapInGroup,
 } from "../core/document/edits";
 import type { Anim } from "../core/document/proc";
@@ -108,6 +109,7 @@ export const frameMoved = createEvent<{ id: NodeId; from: number; to: number }>(
 export const alignRequested = createEvent<AlignDir>();
 /** Which of DataPulse's lower panels a type 6 widget is. */
 export const panelSet = createEvent<{ id: NodeId; panel: number }>();
+export const wakeReplaySet = createEvent<{ id: NodeId; on: boolean }>();
 /** meta.source — the data a widget reads. Not a plain patch: value-indexed sources also fix the
  *  widget's frame count. */
 export const sourceIdSet = createEvent<{ id: NodeId; source: number }>();
@@ -730,6 +732,12 @@ sample({
 sample({
   clock: panelSet,
   fn: ({ id, panel }) => ({ edit: (doc: Doc) => withPanel(doc, id, panel) }),
+  target: committed,
+});
+
+sample({
+  clock: wakeReplaySet,
+  fn: ({ id, on }) => ({ edit: (doc: Doc) => withWakeReplay(doc, id, on) }),
   target: committed,
 });
 
