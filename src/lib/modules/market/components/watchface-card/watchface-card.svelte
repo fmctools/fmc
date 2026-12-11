@@ -60,10 +60,11 @@
   <div class="preview">
     <img src={fileUrl(wf, "preview")} alt={wf.name} loading="lazy" />
     {#if wf.animated}
-      <!-- under the card's link, so a hover tooltip never shows: the label is for screen readers -->
-      <span class="animated" role="img" aria-label={$t.animated}>
+      <!-- above the card's link so its tooltip shows on hover, and a link to the same face so a
+           click on it still opens the face; out of the tab order, the card's link is the stop -->
+      <a class="animated" {href} tabindex="-1" title={$t.animated} aria-label={$t.animated}>
         <Icon name="animation" size={16} />
-      </span>
+      </a>
     {/if}
   </div>
   <h3 title={wf.name} class="name type-subtitle">{wf.name}</h3>
@@ -195,6 +196,7 @@
     /* in the corner the round dial leaves free, so it never covers the face */
     .animated {
       position: absolute;
+      z-index: 2;
       top: 0;
       right: 0;
       display: grid;
