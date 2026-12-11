@@ -7,7 +7,7 @@
   import { Menu, MenuItem } from "$lib/shared/components/menu";
   import { TAG } from "../core/format";
   import { contains, parentOf } from "../core/document/edits";
-  import { CALORIES, CLIPS, PANELS } from "../core/document/proc";
+  import { CALORIES, CLIPS, PANELS, RINGS, animOf, procOf } from "../core/document/proc";
   import { type Layer, type NodeId, type Screen } from "../core/document/doc";
   import { capsFor } from "../shared/shortcuts";
   import { editorModel } from "../model";
@@ -57,6 +57,21 @@
     group: "folder",
     raw: "deployed_code",
   };
+  // an image layer on file that is a widget on the watch: named and drawn the way the Add menu
+  // offers it, so a face's clips or animated sun don't read as one more "Image"
+  function widgetOf(l: Layer): { icon: IconName; name: string } | null {
+    if (animOf(l)) return { icon: "wb_twilight", name: $t.widgets.animated };
+    const p = procOf(l);
+
+    if (p?.type === RINGS) return { icon: "radio_button_checked", name: $t.widgets.rings };
+    if (p?.type === CLIPS) return { icon: "touch_app", name: $t.widgets.clips };
+    if (p?.type === PANELS)
+      return p.panel === 0
+        ? { icon: "partly_cloudy_day", name: $t.widgets.weather }
+        : { icon: "monitor_heart", name: $t.widgets.health };
+    if (p?.type === CALORIES) return { icon: "local_fire_department", name: $t.widgets.calories };
+    return null;
+  }
   // the handful of raw tags that do turn up, so their rows aren't all called "Node"
   const rawNames = $derived<Record<number, string>>({
     [TAG.name]: $t.rawName,
@@ -66,7 +81,10 @@
 
   /** The derived label — what a layer is called until it is renamed. */
   export function layerLabel(l: Layer) {
-    let s = l.kind === "raw" ? (rawNames[l.tag] ?? `0x${l.tag.toString(16)}`) : $t.kinds[l.kind];
+    let s =
+      l.kind === "raw"
+        ? (rawNames[l.tag] ?? `0x${l.tag.toString(16)}`)
+        : (widgetOf(l)?.name ?? $t.kinds[l.kind]);
 
     if (l.kind !== "group" && l.kind !== "raw" && l.meta.source)
       s += ` · ${sourcePick($ti, l.meta.source)}`;
@@ -505,7 +523,7 @@
     <!-- an <input> can't live inside the row's own <button>, so the whole row swaps -->
     <div class="node-row" style="padding-inline-start: {0.5 + depth * 0.75}rem">
       <span class="chevron-spacer"></span>
-      <Icon name={kindIcons[l.kind]} size={20} class="node-icon" />
+      <Icon name={widgetOf(l)?.icon ?? kindIcons[l.kind]} size={20} class="node-icon" />
       <input
         class="rename"
         value={l.name ?? ""}
@@ -552,7 +570,7 @@
       {:else}
         <span class="chevron-spacer"></span>
       {/if}
-      <Icon name={kindIcons[l.kind]} size={20} class="node-icon" />
+      <Icon name={widgetOf(l)?.icon ?? kindIcons[l.kind]} size={20} class="node-icon" />
       <span class="label">{l.name || layerLabel(l)}</span>
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <span class="flags">
