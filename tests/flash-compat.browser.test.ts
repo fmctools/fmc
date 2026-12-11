@@ -45,7 +45,7 @@ test("a Watch Pro 2 is never sent a widget its firmware falls over", async () =>
     timeout: 5000,
   });
   expect(sent.uploads).toEqual([]);
-  expect(sent.asked).toBe(0); // no stub release draws these yet, so there is nothing to ask
+  expect(sent.asked).toBe(1); // stub 12 draws them, so the watch is asked: no answer is stock
 });
 
 test("an A8 face goes out as RGB565, and the note says so", async () => {

@@ -17,10 +17,9 @@ import { screenBytes } from "./budget";
 import type { FaceNode, Resource } from "./raw";
 import { TAG, u16 } from "./raw";
 
-/** The stub release that draws types 4..7 on a Watch Pro 2, or null while none has shipped: then
- *  no Pro 2 gets them and nobody asks for its stub. Planned as stub 11 (9 is the boot guard, 10 the
- *  widget templates); set it to 11 only once that release is out and tried on a real watch. */
-export const PRO2_FACES_STUB: number | null = null;
+/** The stub release that draws types 4..7 on a Watch Pro 2 (cmf-watch-sdk stub 12; 11 is the loader
+ *  budget), or null to refuse them on every Pro 2 without asking for its stub. */
+export const PRO2_FACES_STUB: number | null = 12;
 
 /** Decoded bytes a screen is known to load on a Watch Pro 2.
  *  ponytail: not its limit, which is unknown — in the emulator synthetic full-screen layers load

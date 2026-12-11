@@ -107,7 +107,8 @@ export const STATUS_NAMES = [
 ];
 /** Bytes per DATA request: the stub's MAX_DATA, and what keeps a request in one BLE frame. */
 export const MAX_DATA = 128;
-const LOADER_SIZE = 0x1_0000;
+// cmf-watch-sdk layout.rs LOADER_SIZE: stub 11 raised it from 64 to 128 KiB
+const loaderSize = (stub: number) => (stub >= 11 ? 0x2_0000 : 0x1_0000);
 const APP_SIZE = 0x2_0000;
 // stub 1 doesn't say which abi_minor it takes; every stub on a watch so far takes 3
 const DEFAULT_ABI_MINOR = 3;
@@ -157,7 +158,8 @@ export function planInstall(data: Uint8Array, state: Wp2State, crc32: (d: Uint8A
     fail(`it needs app ABI 1.${pkg.abiMinor}, the watch's App Loader takes up to 1.${maxMinor}`);
   const relocs = dv.getUint32(44, true);
 
-  if (pkg.size > (pkg.kind === 1 ? LOADER_SIZE : APP_SIZE)) fail("too big for its slot");
+  if (pkg.size > (pkg.kind === 1 ? loaderSize(state.stub.version) : APP_SIZE))
+    fail("too big for its slot");
   const end = HEADER_SIZE + pkg.size + 4 * relocs;
 
   if (data.length < end) fail("truncated or padded");
