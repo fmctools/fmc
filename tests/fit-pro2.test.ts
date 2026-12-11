@@ -33,6 +33,26 @@ describe("a Watch Pro 2", () => {
     expect(converted).toBe(1);
   });
 
+  test("with a stub that decodes it, a screen's ETC2 goes as it is", () => {
+    const bin = faceBin([imageNode([0])], squares(1, 28));
+
+    expect(fitForWatch(bin, P2, 11).converted).toBe(1);
+    const { bin: out, converted } = fitForWatch(bin, P2, 12);
+
+    expect(formats(out)).toEqual([28, 4]);
+    expect(converted).toBe(0);
+  });
+
+  test("but an ETC2 thumbnail, or one no screen places, is converted for it", () => {
+    const face = parseBin(faceBin([imageNode([0])], squares(2, 28)));
+
+    face.resources[face.resources.length - 1] = squares(1, 28, 8, 8)[0];
+    const { bin: out, converted } = fitForWatch(buildBin(face), P2, 12);
+
+    expect(formats(out)).toEqual([28, 4, 4]);
+    expect(converted).toBe(2);
+  });
+
   test("the thumbnail too", () => {
     const face = parseBin(faceBin([imageNode([0])], squares(1)));
 
