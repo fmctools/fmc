@@ -98,15 +98,22 @@ describe("Watch Pro 2 with a stub that draws them", () => {
     await expect(check(face({ type, images: [0] }), P2, 10)).resolves.toBeUndefined();
   });
 
-  test("until that stub ships nobody is asked and the widgets are refused", async () => {
-    expect(PRO2_FACES_STUB).toBeNull();
+  test("by default stub 12 draws them and 11 doesn't", async () => {
+    expect(PRO2_FACES_STUB).toBe(12);
+    await expect(assertWatchCompat(face({ type: 6 }), P2, async () => 12)).resolves.toBeUndefined();
+    await expect(assertWatchCompat(face({ type: 6 }), P2, async () => 11)).rejects.toThrow(
+      /type 6/,
+    );
+  });
+
+  test("with no stub that draws them nobody is asked and the widgets are refused", async () => {
     let asked = false;
     const read = async () => {
       asked = true;
       return 99;
     };
 
-    await expect(assertWatchCompat(face({ type: 6 }), P2, read)).rejects.toThrow(/type 6/);
+    await expect(assertWatchCompat(face({ type: 6 }), P2, read, null)).rejects.toThrow(/type 6/);
     expect(asked).toBe(false);
   });
 
