@@ -146,8 +146,8 @@ const flashFx = createEffect(async ({ bin: file, preview, key, slot, confirmed }
 });
 export const $flashing = flashFx.pending;
 const removeDialFx = createEffect((id: number) => {
-  unclaimDial(id);
-  watch?.mergeDials();
+  if (watch) watch.forgetDial(id);
+  else unclaimDial(id);
 });
 
 // ---- firmware update ----
