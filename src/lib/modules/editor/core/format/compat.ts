@@ -21,6 +21,10 @@ import { TAG, u16 } from "./raw";
  *  budget), or null to refuse them on every Pro 2 without asking for its stub. */
 export const PRO2_FACES_STUB: number | null = 12;
 
+/** The stub release that decodes ETC2 (cf 28) itself on a Watch Pro 2 (cmf-watch-sdk wfimg.rs):
+ *  fitForWatch sends a screen's ETC2 to it as it is instead of converting it. */
+export const PRO2_ETC2_STUB = 12;
+
 /** Decoded bytes a screen is known to load on a Watch Pro 2.
  *  ponytail: not its limit, which is unknown — in the emulator synthetic full-screen layers load
  *  at 1.95 MB and fail at 2.6, while stock Ring_data runs with 3.7. So only what FMC itself

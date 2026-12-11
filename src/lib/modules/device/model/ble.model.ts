@@ -16,6 +16,7 @@ import {
   assertFlashable,
   assertWatchCompat,
   fitForWatchOffThread,
+  hasEtc2,
   flashWarning,
 } from "$lib/modules/editor/core/format";
 import { dbg, dbgListeners, errText } from "../lib/ble-protocol";
@@ -127,10 +128,19 @@ export const $connecting = connectFx.pending;
 const flashFx = createEffect(async ({ bin: file, preview, key, slot, confirmed }: Pending) => {
   // every install — editor and marketplace — comes through here, so this is the one gate
   const device = watchDevice(watch!.name);
-  const { bin, compressed, converted } = await fitForWatchOffThread(file, device);
+  // asked at most once per flash: 2.5 s on a stock watch, which never answers
+  let asked: Promise<number | null> | undefined;
+  const readStub = () =>
+    (asked ??= watch!.readWp2().then(
+      (s) => s?.stub.version ?? null,
+      () => null,
+    ));
+  // a Watch Pro 2 stub that decodes ETC2 is sent it as it is (fitForWatch)
+  const stub = device === "watch_pro_2" && hasEtc2(file) ? await readStub() : null;
+  const { bin, compressed, converted } = await fitForWatchOffThread(file, device, stub);
 
   assertFlashable(bin, device);
-  await assertWatchCompat(bin, device, async () => (await watch!.readWp2())?.stub.version ?? null);
+  await assertWatchCompat(bin, device, readStub);
   const warning = confirmed ? null : flashWarning(bin);
 
   if (warning) throw new NeedsConfirmError(warning);

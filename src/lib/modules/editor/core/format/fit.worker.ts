@@ -2,9 +2,11 @@
 // `null` when the file needs no change, so the caller keeps sending its own bytes.
 import { fitForWatch } from "./fit";
 
-self.onmessage = ({ data }: MessageEvent<{ bin: Uint8Array; device: string | null }>) => {
+self.onmessage = ({
+  data,
+}: MessageEvent<{ bin: Uint8Array; device: string | null; stub: number | null }>) => {
   try {
-    const { bin: out, compressed, converted } = fitForWatch(data.bin, data.device);
+    const { bin: out, compressed, converted } = fitForWatch(data.bin, data.device, data.stub);
 
     if (out === data.bin) self.postMessage({ out: null, compressed, converted });
     else self.postMessage({ out, compressed, converted }, { transfer: [out.buffer] });
