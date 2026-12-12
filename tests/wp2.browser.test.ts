@@ -374,3 +374,27 @@ test("a Watch 3 Pro stub takes DATA on 0x90A9", async () => {
   expect(sent).toContain(CMD.stubDataWp3);
   expect(sent).not.toContain(CMD.stubData);
 });
+
+test("Authenticator templates receive distinct installation seeds and valid checksums", () => {
+  const template = pack("authenticator", 256);
+  const marker = new TextEncoder().encode(
+    "FMC_AUTHENTICATOR_PERSONALIZATION_MARKER_V1".padEnd(64, "_"),
+  );
+  template.set(marker, 96);
+  const view = new DataView(template.buffer);
+  view.setUint32(32, 1000, true);
+  view.setUint32(48, crc32(template.subarray(64)), true);
+  view.setUint32(52, crc32(template.subarray(0, 52)), true);
+  const original = template.slice();
+  const first = planInstall(template, state({}, 3, MODEL_WP2, 13), crc32).body;
+  const second = planInstall(template, state({}, 3, MODEL_WP2, 13), crc32).body;
+  expect(template).toEqual(original);
+  expect(first.subarray(96, 160)).not.toEqual(marker);
+  expect(first.subarray(96, 160)).not.toEqual(second.subarray(96, 160));
+  expect(new DataView(first.buffer).getUint32(48, true)).toBe(crc32(first.subarray(64)));
+  expect(new DataView(first.buffer).getUint32(52, true)).toBe(crc32(first.subarray(0, 52)));
+  expect(samePackage(parsePackageHeader(first)!, parsePackageHeader(second)!)).toBe(true);
+  const damaged = template.slice();
+  damaged[100] ^= 1;
+  expect(() => planInstall(damaged, state({}, 3, MODEL_WP2, 13), crc32)).toThrow(/checksum/);
+});

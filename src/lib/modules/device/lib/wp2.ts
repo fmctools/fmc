@@ -88,8 +88,11 @@ export function parseStubReply(r: Uint8Array): Wp2Stub {
   };
 }
 
-/** Is the catalog's build the one on the watch? Same name, same image. */
-export const samePackage = (a: Wp2Package, b: Wp2Package) => a.name === b.name && a.crc === b.crc;
+/** Personalized Authenticator builds use their catalog version because each installed image has a different seed. */
+export const samePackage = (a: Wp2Package, b: Wp2Package) =>
+  a.name === b.name &&
+  (a.crc === b.crc ||
+    (a.name.toLowerCase() === "authenticator" && a.version >= 2 && a.version === b.version));
 
 // ---- installing ----
 
@@ -117,6 +120,34 @@ const DEFAULT_ABI_MINOR = 3;
 // pixels, count × 40·40·3 bytes. Stubs before 10 refuse any byte past the relocations.
 const STUB_TRAILER = 10;
 const ICON_BYTES = 40 * 40 * 3;
+
+const AUTHENTICATOR_SEED = new TextEncoder().encode(
+  "FMC_AUTHENTICATOR_PERSONALIZATION_MARKER_V1".padEnd(64, "_"),
+);
+
+function personalizeAuthenticator(
+  data: Uint8Array,
+  imageSize: number,
+  bodyEnd: number,
+  crc32: (data: Uint8Array) => number,
+): Uint8Array {
+  let seedOffset = -1;
+  const templateEnd = HEADER_SIZE + imageSize - AUTHENTICATOR_SEED.length;
+  for (let i = HEADER_SIZE; i <= templateEnd; i++) {
+    if (data[i] !== AUTHENTICATOR_SEED[0]) continue;
+    if (!AUTHENTICATOR_SEED.every((byte, offset) => data[i + offset] === byte)) continue;
+    if (seedOffset !== -1)
+      throw new Error("The Authenticator package has more than one pairing seed.");
+    seedOffset = i;
+  }
+  if (seedOffset === -1) return data;
+  const personalized = data.slice();
+  crypto.getRandomValues(personalized.subarray(seedOffset, seedOffset + AUTHENTICATOR_SEED.length));
+  const header = new DataView(personalized.buffer, personalized.byteOffset, HEADER_SIZE);
+  header.setUint32(0x30, crc32(personalized.subarray(HEADER_SIZE, bodyEnd)), true);
+  header.setUint32(0x34, crc32(personalized.subarray(0, 0x34)), true);
+  return personalized;
+}
 
 function trailerOk(t: Uint8Array, crc32: (d: Uint8Array) => number) {
   if (t.length < 12 || new TextDecoder().decode(t.subarray(0, 4)) !== "WP2W") return false;
@@ -166,7 +197,11 @@ export function planInstall(data: Uint8Array, state: Wp2State, crc32: (d: Uint8A
   if (data.length > end && !trailerOk(data.subarray(end), crc32))
     fail("broken widget icon trailer");
   if (crc32(data.subarray(HEADER_SIZE, end)) !== pkg.crc) fail("body checksum");
-  const body = state.stub.version < STUB_TRAILER ? data.subarray(0, end) : data;
+  const packageData =
+    pkg.kind === 0 && pkg.name.toLowerCase() === "authenticator"
+      ? personalizeAuthenticator(data, pkg.size, end, crc32)
+      : data;
+  const body = state.stub.version < STUB_TRAILER ? packageData.subarray(0, end) : packageData;
 
   let slot: number;
 
