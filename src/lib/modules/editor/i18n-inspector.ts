@@ -129,6 +129,8 @@ const en = {
   animFlags: "flags (+20)",
   animPath: "motion path",
   animTravel: (w: number, h: number) => `moves ${w} px sideways and ${h} px up or down`,
+  animArtHint:
+    "The whole 466×466 frame moves, art and all: whatever you draw on it shows up shifted by this path. The dot is the shift when the screen wakes, the ring the shift at 100%. Press play to see where your art lands.",
   animHint:
     "Watch Pro 2 animated image (type 2): it sweeps in each time the screen wakes and stops where the driving source says. Angles are read from the firmware; the raw fields are read by it too, but what they do isn't known yet, so they are kept as found.",
   ringArt: "ring art",
@@ -411,6 +413,8 @@ export const t = dict(en, {
     animFlags: "флаги (+20)",
     animPath: "траектория",
     animTravel: (w, h) => `смещение: ${w} пикс. вбок и ${h} пикс. вверх или вниз`,
+    animArtHint:
+      "Двигается весь кадр 466×466 вместе с рисунком: что нарисовано на кадре, появится на экране со сдвигом по этой траектории. Точка — сдвиг в момент пробуждения, кольцо — сдвиг на 100%. Нажмите «играть», чтобы увидеть, куда попадёт рисунок.",
     animHint:
       "Анимированное изображение Watch Pro 2 (тип 2): выезжает при каждом пробуждении экрана и останавливается там, где указывает источник данных. Углы прочитаны из прошивки; сырые поля она тоже читает, но что они делают — пока неизвестно, поэтому они хранятся как есть.",
     ringArt: "графика кольца",
@@ -687,6 +691,8 @@ export const t = dict(en, {
     animFlags: "прапорці (+20)",
     animPath: "траєкторія",
     animTravel: (w, h) => `зсув: ${w} пікс. вбік і ${h} пікс. угору або вниз`,
+    animArtHint:
+      "Рухається весь кадр 466×466 разом із малюнком: те, що намальовано на кадрі, з’явиться на екрані зі зсувом за цією траєкторією. Крапка — зсув у момент пробудження, кільце — зсув на 100%. Натисніть «грати», щоб побачити, куди потрапить малюнок.",
     animHint:
       "Анімоване зображення Watch Pro 2 (тип 2): виїжджає щоразу, коли екран прокидається, і зупиняється там, куди вказує джерело даних. Кути прочитані з прошивки; сирі поля вона теж читає, але що вони роблять — поки невідомо, тому вони зберігаються як є.",
     ringArt: "графіка кільця",
@@ -965,6 +971,8 @@ export const t = dict(en, {
     animFlags: "flags (+20)",
     animPath: "trayectoria",
     animTravel: (w, h) => `se mueve ${w} px de lado y ${h} px arriba o abajo`,
+    animArtHint:
+      "Se mueve todo el fotograma de 466×466 con el dibujo: lo que dibujes en él aparece desplazado por esta trayectoria. El punto es el desplazamiento al despertar la pantalla; el anillo, el desplazamiento al 100%. Pulsa reproducir para ver dónde queda tu dibujo.",
     animHint:
       "Imagen animada del Watch Pro 2 (tipo 2): entra cada vez que se activa la pantalla y se detiene donde indica la fuente de datos. Los ángulos se leen del firmware; los campos sin procesar también los lee, pero aún no se sabe qué hacen, así que se conservan tal cual.",
     ringArt: "imagen del anillo",
@@ -1239,6 +1247,8 @@ export const t = dict(en, {
     animFlags: "फ़्लैग (+20)",
     animPath: "गति पथ",
     animTravel: (w, h) => `${w} px बग़ल में और ${h} px ऊपर या नीचे चलता है`,
+    animArtHint:
+      "पूरा 466×466 फ़्रेम चित्र के साथ खिसकता है: फ़्रेम पर जो बनाएँगे, वह स्क्रीन पर इस रास्ते जितना खिसककर दिखेगा। बिंदु स्क्रीन जागने पर का खिसकाव है, छल्ला 100% पर का। चित्र कहाँ पहुँचेगा, देखने के लिए चलाएँ दबाएँ।",
     animHint:
       "Watch Pro 2 की एनिमेटेड इमेज (टाइप 2): हर बार स्क्रीन जागने पर अंदर आती है और डेटा स्रोत के बताए स्थान पर रुकती है। कोण फ़र्मवेयर से पढ़े गए हैं; रॉ फ़ील्ड भी वह पढ़ता है, पर वे क्या करते हैं यह अभी पता नहीं, इसलिए उन्हें जस का तस रखा गया है।",
     ringArt: "रिंग आर्ट",

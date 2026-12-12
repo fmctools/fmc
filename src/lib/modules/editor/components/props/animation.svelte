@@ -191,6 +191,9 @@
       />
     </svg>
     <p class="type-caption hint-xs">{$t.animTravel(Math.round(view.w), Math.round(view.h))}</p>
+    <!-- render.ts draws the frame at the layer's x/y plus animPlace's dx/dy: the art never shows
+         where it sits on the frame, only shifted by the path -->
+    <p class="type-caption hint-xs">{$t.animArtHint}</p>
   {/if}
 
   <span class="type-label muted-label">{$t.animDirection}</span>
