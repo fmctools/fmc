@@ -136,8 +136,7 @@ function personalizeAuthenticator(
   for (let i = HEADER_SIZE; i <= templateEnd; i++) {
     if (data[i] !== AUTHENTICATOR_SEED[0]) continue;
     if (!AUTHENTICATOR_SEED.every((byte, offset) => data[i + offset] === byte)) continue;
-    if (seedOffset !== -1)
-      throw new Error("The Authenticator package has more than one pairing seed.");
+    if (seedOffset !== -1) throw new Error("can't install this package: invalid package");
     seedOffset = i;
   }
   if (seedOffset === -1) return data;
