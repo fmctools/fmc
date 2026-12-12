@@ -10,9 +10,12 @@
     loginRequested,
     loginFormPatched,
     oauthRequested,
+    resetRequested,
     $loginForm: form,
     $loginPending: busy,
     $loginErr: err,
+    $resetSent: resetSent,
+    $resetPending: resetBusy,
   } = authModel;
 </script>
 
@@ -52,8 +55,19 @@
       onInput={(password) => loginFormPatched({ password })}
     />
   </Field>
+  <button
+    type="button"
+    class="forgot type-caption"
+    disabled={$resetBusy}
+    onclick={() => resetRequested()}
+  >
+    {$t.forgotPassword}
+  </button>
   {#if $err}
     <Text as="p" variant="caption" tone="error">{$err}</Text>
+  {/if}
+  {#if $resetSent}
+    <Text as="p" variant="caption" role="status">{$t.resetSent($resetSent)}</Text>
   {/if}
   <Button type="submit" kind="primary" disabled={$busy}>{$t.login}</Button>
   <p class="link type-caption">{$t.noAccount} <a href="/register">{$t.signUp}</a></p>
@@ -80,6 +94,22 @@
 
     span {
       color: oklch(from var(--color-text) l c h / 55%);
+    }
+  }
+  /* a link in looks, a button in kind: it acts on the typed address, it goes nowhere */
+  .forgot {
+    align-self: flex-end;
+    margin-top: -0.25rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--color-accent);
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: default;
     }
   }
   .link {

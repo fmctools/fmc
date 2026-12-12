@@ -24,6 +24,11 @@ export const t = dict(
     // auth.model
     passwordsMismatch: "Passwords do not match.",
     loginFailed: (message: string) => `login: ${message}`,
+    badCredentials: "Wrong email or password. If you signed up with Google, use the Google button.",
+    forgotPassword: "Forgot password?",
+    resetNeedsEmail: "Type your email first, then ask for a reset link.",
+    resetSent: (email: string) =>
+      `If ${email} has an FMC account, a reset link is on its way. Check spam too.`,
     // profile-editor
     editProfile: "Edit profile",
     changePhoto: "Change photo",
@@ -56,6 +61,12 @@ export const t = dict(
       haveAccount: "Уже есть аккаунт?",
       passwordsMismatch: "Пароли не совпадают.",
       loginFailed: (message: string) => `Не удалось войти: ${message}`,
+      badCredentials:
+        "Неверный email или пароль. Если регистрировались через Google, войдите кнопкой Google.",
+      forgotPassword: "Забыли пароль?",
+      resetNeedsEmail: "Сначала введите email, потом запросите ссылку для сброса.",
+      resetSent: (email: string) =>
+        `Если у ${email} есть аккаунт FMC, ссылка для сброса уже в пути. Загляните и в спам.`,
       editProfile: "Редактировать профиль",
       changePhoto: "Сменить фото",
       remove: "Удалить",
@@ -86,6 +97,12 @@ export const t = dict(
       haveAccount: "Вже маєте акаунт?",
       passwordsMismatch: "Паролі не збігаються.",
       loginFailed: (message: string) => `Не вдалося увійти: ${message}`,
+      badCredentials:
+        "Неправильний email або пароль. Якщо реєструвалися через Google, увійдіть кнопкою Google.",
+      forgotPassword: "Забули пароль?",
+      resetNeedsEmail: "Спершу введіть email, потім запросіть посилання для скидання.",
+      resetSent: (email: string) =>
+        `Якщо в ${email} є акаунт FMC, посилання для скидання вже в дорозі. Перевірте й спам.`,
       editProfile: "Редагувати профіль",
       changePhoto: "Змінити фото",
       remove: "Видалити",
@@ -116,6 +133,12 @@ export const t = dict(
       haveAccount: "¿Ya tienes cuenta?",
       passwordsMismatch: "Las contraseñas no coinciden.",
       loginFailed: (message: string) => `No se pudo entrar: ${message}`,
+      badCredentials:
+        "Correo o contraseña incorrectos. Si te registraste con Google, usa el botón de Google.",
+      forgotPassword: "¿Olvidaste la contraseña?",
+      resetNeedsEmail: "Escribe tu correo y luego pide el enlace para restablecerla.",
+      resetSent: (email: string) =>
+        `Si ${email} tiene cuenta en FMC, el enlace ya va en camino. Revisa también el spam.`,
       editProfile: "Editar perfil",
       changePhoto: "Cambiar foto",
       remove: "Quitar",
@@ -146,6 +169,12 @@ export const t = dict(
       haveAccount: "पहले से खाता है?",
       passwordsMismatch: "पासवर्ड मेल नहीं खाते।",
       loginFailed: (message: string) => `साइन इन नहीं हो सका: ${message}`,
+      badCredentials:
+        "ईमेल या पासवर्ड गलत है। अगर आपने Google से साइन अप किया था, तो Google बटन से साइन इन करें।",
+      forgotPassword: "पासवर्ड भूल गए?",
+      resetNeedsEmail: "पहले अपना ईमेल लिखें, फिर रीसेट लिंक मांगें।",
+      resetSent: (email: string) =>
+        `अगर ${email} का FMC खाता है, तो रीसेट लिंक भेज दिया गया है। स्पैम भी देखें।`,
       editProfile: "प्रोफ़ाइल बदलें",
       changePhoto: "फ़ोटो बदलें",
       remove: "हटाएं",

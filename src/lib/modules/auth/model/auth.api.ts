@@ -10,6 +10,14 @@ export const loginFx = createEffect(({ email, password }: { email: string; passw
   pb.collection("users").authWithPassword(email, password),
 );
 
+// PocketBase mails a link to its own confirm page (/_/#/auth/confirm-password-reset/<token>, the
+// users collection's template), so the new password is set there. ponytail: that page is
+// PocketBase's, English only; a /reset/[token] route of ours if it ever needs the app's look.
+// It answers 204 whether or not the address has an account.
+export const requestResetFx = createEffect((email: string) =>
+  pb.collection("users").requestPasswordReset(email),
+);
+
 export const registerFx = createEffect(
   async ({ email, password, name }: { email: string; password: string; name?: string }) => {
     await pb.collection("users").create({
