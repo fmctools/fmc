@@ -25,10 +25,14 @@ import { DEFAULT_DEVICE, DEVICES } from "$lib/modules/market/lib/devices";
  * Read off the stock images: Watch Pro 2 1.0.0.57/1.0.0.73, Watch 3 Pro 1.0.1.77.
  *
  * The Watch 3 Pro shows up as both "CMF Watch 3 Pro" and "CMF Watch Pro 3" (analytics.model).
+ *
+ * `agps`: the stock image ends in an AGPS trailer, which that watch's receiver asks for. The Watch 3
+ * Pro 1.0.1.77 stock image has none (its data end is the file's end), and a real Watch 3 Pro took
+ * images without it (cmf-watch-sdk #28).
  */
-export const BOARDS: Record<string, { board: string; advertised: RegExp }> = {
-  watch_pro_2: { board: "jx402_01_3089c", advertised: /watch pro 2/i },
-  watch_3_pro: { board: "jx402_08", advertised: /watch (3 pro|pro 3)/i },
+export const BOARDS: Record<string, { board: string; advertised: RegExp; agps: boolean }> = {
+  watch_pro_2: { board: "jx402_01_3089c", advertised: /watch pro 2/i, agps: true },
+  watch_3_pro: { board: "jx402_08", advertised: /watch (3 pro|pro 3)/i, agps: false },
 };
 /** The Watch Pro 2's board; the stock OTA sequence (Watch.flashFirmware) is the same on every watch in BOARDS. */
 export const OTA_BOARD = BOARDS.watch_pro_2.board;
@@ -153,17 +157,20 @@ export function inspectOtaImage(d: Uint8Array): OtaImage {
   );
   need(seen.has("TEMP.bin"), "no TEMP.bin — nothing for the watch to install");
 
-  // the stock receiver asks for the AGPS record too: an image without the trailer (the
-  // emulator-only "temp-only" form) stalls a real watch mid-transfer
+  // a Watch Pro 2 receiver asks for the AGPS record too: an image without the trailer (the
+  // emulator-only "temp-only" form) stalls it mid-transfer. Boards without one end at the data.
   const trailer = d.subarray(end);
 
-  need(
-    trailer.length > 24 &&
-      ascii(trailer, 0, 4) === "AGPS" &&
-      Number(new DataView(trailer.buffer, trailer.byteOffset).getBigUint64(8, true)) ===
-        trailer.length - 24,
-    "no AGPS trailer (an emulator-only image?)",
-  );
+  if (BOARDS[boardDevice(board)!].agps)
+    need(
+      trailer.length > 24 &&
+        ascii(trailer, 0, 4) === "AGPS" &&
+        Number(new DataView(trailer.buffer, trailer.byteOffset).getBigUint64(8, true)) ===
+          trailer.length - 24,
+      "no AGPS trailer (an emulator-only image?)",
+    );
+  else
+    need(trailer.length === 0, "data after the partitions, which this watch's images don't have");
 
   const code = Number(tag("version_code"));
 
