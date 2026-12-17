@@ -1,17 +1,17 @@
-// The AOTA firmware container the Watch Pro 2 (board JX402, Actions ATS3089C) takes over the air —
+// AOTA firmware for Watch Pro 2 and Watch 3 Pro —
 // read-only: this file decides whether an image may be offered to a watch at all. Port of the
 // checks in cmf-watch-utils (emu/image.py `container`, fwkit/aota.py), verified against the
-// vendor's 1.0.0.73 image.
+// vendor's 1.0.0.73 and 1.0.1.77 images.
 //
 //   0x000 "AOTA"
 //   0x004 u32  crc32(file[0x08:0x400])            header CRC
 //   0x00c u32  number of table entries, ota.xml included
 //   0x012 u16  data start (0x400)
-//   0x014 u32  data end = where the AGPS trailer starts
+//   0x014 u32  AOTA data end; WP2 AGPS starts here, stock WP3 ends here
 //   0x018 u32  crc32(file[start:end])             data CRC
 //   0x040 version name, 0x060 board name (NUL-terminated ASCII)
 //   0x200 entries, 32 B: name[16] | off u32 | size u32 | 0 u32 | crc32(stored bytes) u32
-//   0x400 ota.xml, then the partitions, then the trailer: "AGPS", u64 at +8 = its length − 24
+//   0x400 ota.xml, partitions, then AGPS if present (u64 at +8 = trailer length − 24)
 //
 // The watch has no signature check, only these CRCs — so a file that passes here is a file the
 // watch will try to install. Everything is little-endian.
@@ -90,9 +90,7 @@ export function inspectOtaImage(d: Uint8Array): OtaImage {
     end = dv.getUint32(0x14, true);
 
   need(start >= HDR && start <= end && end <= d.length, "data bounds");
-  // tools that repack an image without fixing this field exist (fwkit pack); the stock
-  // firmware in the emulator rejects their output, and whether a real watch does is unknown —
-  // so don't find out with someone's watch
+  // The header CRC covers the stored checksum, not the payload itself.
   need(crc32(d.subarray(start, end)) === dv.getUint32(0x18, true), "data checksum");
   const board = ascii(d, 0x60, 28);
 
@@ -153,15 +151,17 @@ export function inspectOtaImage(d: Uint8Array): OtaImage {
   );
   need(seen.has("TEMP.bin"), "no TEMP.bin — nothing for the watch to install");
 
-  // the stock receiver asks for the AGPS record too: an image without the trailer (the
-  // emulator-only "temp-only" form) stalls a real watch mid-transfer
+  // Stock WP3 ends at the AOTA data boundary. WP2 still requires its AGPS trailer.
   const trailer = d.subarray(end);
 
-  need(
+  const wp3WithoutTrailer = board === BOARDS.watch_3_pro.board && end === d.length;
+  const validAgps =
     trailer.length > 24 &&
-      ascii(trailer, 0, 4) === "AGPS" &&
-      Number(new DataView(trailer.buffer, trailer.byteOffset).getBigUint64(8, true)) ===
-        trailer.length - 24,
+    ascii(trailer, 0, 4) === "AGPS" &&
+    new DataView(trailer.buffer, trailer.byteOffset, trailer.byteLength).getBigUint64(8, true) ===
+      BigInt(trailer.length - 24);
+  need(
+    wp3WithoutTrailer || validAgps,
     "no AGPS trailer (an emulator-only image?)",
   );
 

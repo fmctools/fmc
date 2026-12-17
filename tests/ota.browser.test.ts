@@ -167,6 +167,19 @@ test.each([
   expect(() => checkOtaTarget(image(), watch, device)).toThrow(why);
 });
 
+test("accepts a WP3 image ending at its data boundary", () => {
+  const board = "jx402_08";
+  expect(inspectOtaImage(buildImage({ board, trailer: false })).board).toBe(board);
+});
+
+test.each([OTA_BOARD, "jx402_08"])("rejects a malformed nonempty trailer for %s", (board) => {
+  const d = buildImage({ board });
+  const end = new DataView(d.buffer).getUint32(0x14, true);
+  expect(() => inspectOtaImage(d.subarray(0, end + 1))).toThrow(/AGPS/);
+  d[end + 12] = 1;
+  expect(() => inspectOtaImage(d)).toThrow(/AGPS/);
+});
+
 test("refuses an emulator-only image without the AGPS trailer", () => {
   expect(() => inspectOtaImage(buildImage({ trailer: false }))).toThrow(/AGPS/);
 });
