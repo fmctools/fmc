@@ -1,3 +1,4 @@
+import { faceBin } from "./proc-face";
 // The slot count is what decides whether a flash is an append, an overwrite, or the "watch is
 // full" dialog — and the watch is no help: a055 leaves out every dial that was side-loaded, so
 // after a reconnect a full watch reports room it doesn't have. mergeDials is what closes that
@@ -76,12 +77,8 @@ const refusingWatch = (reported: number[]) => {
   };
   return w;
 };
-// smallest file the upload's own sanity checks let through: magic at 4, name "T" at 8, and the
-// header repeated as the trailer
-const hdr = new Uint8Array(36);
-
-hdr.set([1, 0, 0, 0, 84], 4);
-const BIN = new Uint8Array([...hdr, ...hdr]);
+// A valid static face: the transfer boundary also checks the complete face format.
+const BIN = faceBin([], [], { header: "T" });
 
 test("re-flashing a dial gone from a full watch opens the slot dialog (#62)", async () => {
   // claimed here, gone from the watch since; a055 leaves out side-loaded dials, so one put

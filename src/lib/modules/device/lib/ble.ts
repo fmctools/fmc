@@ -5,6 +5,9 @@
 // localhost or HTTPS.
 import { MANUFACTURERS, observeIdentity, productReply, type WatchIdentity } from "./watch-identity";
 import { dialLabel, flashedOn, unclaimDial } from "./catalog-names";
+import { assertFlashable } from "$lib/modules/editor/core/format/bin";
+import { assertWatchCompat } from "$lib/modules/editor/core/format/compat";
+import { watchDevice } from "./ota-image";
 import {
   cat,
   CMD,
@@ -719,6 +722,13 @@ export class Watch {
       trailer = nul(data.length - 28);
 
     if (!name || name !== trailer) throw new Error("trailer name mismatch — corrupted file?");
+
+    // Validate before a re-install can delete the old dial or send replacement bytes.
+    // The advertised model and the watch's stub response decide compatibility, never the preview.
+    const device = watchDevice(this.name);
+
+    assertFlashable(data, device);
+    await assertWatchCompat(data, device, async () => (await this.readWp2())?.stub.version ?? null);
 
     const id = dialId(seed || name);
     // §9.5g: old_wf_id names the installed dial this upload overwrites — that's the "slot".
