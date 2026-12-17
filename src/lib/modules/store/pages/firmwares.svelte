@@ -8,7 +8,9 @@
   import { Skeleton } from "$lib/shared/components/skeleton";
   import { StoreTabs } from "$lib/shared/components/store-tabs";
   import { fileUrl } from "$lib/shared/api";
+  import { Select } from "$lib/shared/components/select";
   import { deviceLabel } from "$lib/modules/market/lib/devices";
+  import { t as filtersText } from "$lib/modules/market/i18n";
   import {
     firmwareKind,
     flashable,
@@ -25,8 +27,17 @@
     $firmwaresLoading: loading,
     $storeErr: storeErr,
     $firmwaresOnWatch: onWatch,
+    $shownFirmwares: shown,
+    $firmwareDevice: device,
+    $firmwareDevices: devices,
+    firmwareDeviceChanged,
     firmwaresRequested,
   } = storeModel;
+
+  const DEVICE_OPTIONS = $derived([
+    { value: "", label: $filtersText.allDevices },
+    ...$devices.map((d) => ({ value: d.value, label: d.label, short: d.short })),
+  ]);
 
   firmwaresRequested();
 </script>
@@ -51,6 +62,13 @@
       <Icon name="open_in_new" size={20} class="go" />
     </a>
 
+    <!-- only when there is something to choose: one watch's shelf needs no filter -->
+    {#if $devices.length > 1}
+      <div class="device">
+        <Select value={$device} options={DEVICE_OPTIONS} onChange={firmwareDeviceChanged} />
+      </div>
+    {/if}
+
     {#if $storeErr}<Text as="p" variant="caption" tone="error">{$storeErr}</Text>{/if}
 
     <ul class="grid">
@@ -63,7 +81,7 @@
           </li>
         {/each}
       {:else}
-        {#each $firmwares as fw (fw.id)}
+        {#each $shown as fw (fw.id)}
           {@const kind = firmwareKind(fw.kind)}
           {@const ota = flashable(fw.device)}
           {@const tested = testedKey(fw.tested)}
@@ -155,6 +173,10 @@
     flex-direction: column;
     gap: 0.125rem;
     min-width: 0;
+  }
+  .device {
+    width: 14rem;
+    max-width: 100%;
   }
   .desc {
     margin: 0;

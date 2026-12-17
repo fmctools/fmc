@@ -9,6 +9,7 @@ import type { RecordModel } from "pocketbase";
 import { bleModel } from "$lib/modules/device/model";
 import { flashable, isLoader, recordDevice } from "../lib/firmware";
 import { watchDevice } from "$lib/modules/device/lib/ota-image";
+import { DEVICES, matchesDevice } from "$lib/modules/market/lib/devices";
 import * as storeApi from "./store.api";
 import { t } from "../i18n";
 import { $appsView, selectApps } from "./apps-view.model";
@@ -94,6 +95,16 @@ export const appsRequested = apps.listRequested;
 export const appRequested = apps.oneRequested;
 
 export const $firmwares = firmwares.$list;
+// "" — every watch. Session state, like the apps view: it survives list/detail navigation.
+export const firmwareDeviceChanged = createEvent<string>();
+export const $firmwareDevice = createStore("").on(firmwareDeviceChanged, (_, device) => device);
+export const $shownFirmwares = combine($firmwares, $firmwareDevice, (list, device) =>
+  list.filter((fw) => matchesDevice(recordDevice(fw.device), device)),
+);
+/** The watches the shelf has images for, so the filter never offers an empty shelf. */
+export const $firmwareDevices = $firmwares.map((list) =>
+  DEVICES.filter((d) => list.some((fw) => recordDevice(fw.device) === d.value)),
+);
 export const $firmware = firmwares.$one;
 export const $firmwaresLoading = storeApi.loadFirmwaresFx.pending;
 export const $firmwareLoading = storeApi.loadFirmwareFx.pending;
