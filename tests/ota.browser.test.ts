@@ -15,13 +15,16 @@ import {
 } from "$lib/modules/device/lib/ota-image";
 import { sniff } from "$lib/modules/device/model/dev.model";
 
-// ---- a minimal, valid image: ota.xml + TEMP.bin + an AGPS trailer ----
+// ---- a minimal, valid image: ota.xml + TEMP.bin + an AGPS trailer where the board's stock has one ----
 const le32 = (d: Uint8Array, off: number, v: number) =>
   new DataView(d.buffer).setUint32(off, v >>> 0, true);
 const align = (n: number) => Math.ceil(n / 0x200) * 0x200;
 const ascii = (d: Uint8Array, off: number, s: string) => d.set(new TextEncoder().encode(s), off);
 
-function buildImage({ board = OTA_BOARD, trailer = true } = {}) {
+function buildImage({
+  board = OTA_BOARD,
+  trailer = board !== BOARDS.watch_3_pro.board,
+}: { board?: string; trailer?: boolean } = {}) {
   const temp = new Uint8Array(3000).map((_, i) => (i * 7) & 0xff);
   const xml = new TextEncoder().encode(
     `<ota_firmware><firmware_version><version_code>0x10002</version_code>` +
@@ -169,6 +172,15 @@ test.each([
 
 test("refuses an emulator-only image without the AGPS trailer", () => {
   expect(() => inspectOtaImage(buildImage({ trailer: false }))).toThrow(/AGPS/);
+});
+
+test("a Watch 3 Pro image has no AGPS trailer, as its stock image", () => {
+  const board = BOARDS.watch_3_pro.board;
+
+  expect(inspectOtaImage(buildImage({ board })).board).toBe(board);
+  expect(() => inspectOtaImage(buildImage({ board, trailer: true }))).toThrow(
+    /after the partitions/,
+  );
 });
 
 // ---- the transfer against a scripted watch ----
