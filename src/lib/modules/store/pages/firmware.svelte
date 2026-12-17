@@ -48,6 +48,7 @@
     $imageErr: imageErr,
     $firmwareOnWatch: onWatch,
     $wrongWatch: wrongWatch,
+    $firmwaresHref: backHref,
   } = storeModel;
   const {
     $bleInfo: watch,
@@ -103,7 +104,7 @@
 
 <Page>
   <div class="detail">
-    <BackBtn href="/firmware" />
+    <BackBtn href={$backHref} />
 
     {#if fw}
       <div class="cover" class:bare={!fw.cover}>

@@ -8,6 +8,8 @@
   import { Skeleton } from "$lib/shared/components/skeleton";
   import { StoreTabs } from "$lib/shared/components/store-tabs";
   import { fileUrl } from "$lib/shared/api";
+  import { goto } from "$app/navigation";
+  import { page } from "$app/state";
   import { Select } from "$lib/shared/components/select";
   import { deviceLabel } from "$lib/modules/market/lib/devices";
   import { t as filtersText } from "$lib/modules/market/i18n";
@@ -29,10 +31,20 @@
     $firmwaresOnWatch: onWatch,
     $shownFirmwares: shown,
     $firmwareDevice: device,
+    $firmwaresHref: href,
     $firmwareDevices: devices,
     firmwareDeviceChanged,
     firmwaresRequested,
   } = storeModel;
+
+  // the URL holds the filter, so a reload or a shared link keeps it
+  $effect(() => {
+    firmwareDeviceChanged(page.url.searchParams.get("device") ?? "");
+  });
+  const pick = (value: string) => {
+    firmwareDeviceChanged(value);
+    void goto($href, { replaceState: true, keepFocus: true, noScroll: true });
+  };
 
   const DEVICE_OPTIONS = $derived([
     { value: "", label: $filtersText.allDevices },
@@ -65,7 +77,7 @@
     <!-- only when there is something to choose: one watch's shelf needs no filter -->
     {#if $devices.length > 1}
       <div class="device">
-        <Select value={$device} options={DEVICE_OPTIONS} onChange={firmwareDeviceChanged} />
+        <Select value={$device} options={DEVICE_OPTIONS} onChange={pick} />
       </div>
     {/if}
 
