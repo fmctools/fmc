@@ -95,9 +95,16 @@ export const appsRequested = apps.listRequested;
 export const appRequested = apps.oneRequested;
 
 export const $firmwares = firmwares.$list;
-// "" — every watch. Session state, like the apps view: it survives list/detail navigation.
+// "" — every watch. The page's `?device=` is the source; this mirrors it, so the detail page
+// can link back to the same shelf. A value that names no watch reads as every watch.
 export const firmwareDeviceChanged = createEvent<string>();
-export const $firmwareDevice = createStore("").on(firmwareDeviceChanged, (_, device) => device);
+export const $firmwareDevice = createStore("").on(firmwareDeviceChanged, (_, device) =>
+  DEVICES.some((d) => d.value === device) ? device : "",
+);
+/** The shelf's URL with the filter on it: where a firmware page's back button goes. */
+export const $firmwaresHref = $firmwareDevice.map((device) =>
+  device ? `/firmware?device=${device}` : "/firmware",
+);
 export const $shownFirmwares = combine($firmwares, $firmwareDevice, (list, device) =>
   list.filter((fw) => matchesDevice(recordDevice(fw.device), device)),
 );
