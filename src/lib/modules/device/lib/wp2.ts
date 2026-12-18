@@ -88,6 +88,20 @@ export function parseStubReply(r: Uint8Array): Wp2Stub {
   };
 }
 
+// An app's `app_features!` record (cmf-watch-sdk docs/abi-1.4.md, "Watch models"): "WP2F", flags, models, 0, 0
+// after the 96×96 icon (a 16-byte "WP2I" descriptor + 96·96·3 pixels), or at image offset 0 without one.
+// models: bit (model - 1), 0 = every watch.
+const ICON_END = 16 + 96 * 96 * 3;
+
+/** The watch models an app package runs on, as a bit mask (bit MODEL_WP2 - 1, …); 0 = every watch. */
+export function appModels(data: Uint8Array): number {
+  const image = data.subarray(HEADER_SIZE);
+  const ascii = (at: number) => new TextDecoder().decode(image.subarray(at, at + 4));
+  const at = ascii(0) === "WP2I" ? ICON_END : 0;
+
+  return ascii(at) === "WP2F" && image.length > at + 5 ? image[at + 5] : 0;
+}
+
 /** Is the catalog's build the one on the watch? Same name, same image. */
 export const samePackage = (a: Wp2Package, b: Wp2Package) => a.name === b.name && a.crc === b.crc;
 
@@ -175,6 +189,10 @@ export function planInstall(data: Uint8Array, state: Wp2State, crc32: (d: Uint8A
       fail(`it's an App Loader for another watch, not the ${MODEL_NAMES[state.stub.model]}`);
     slot = LOADER_SLOT;
   } else if (pkg.kind === 0) {
+    const models = appModels(data);
+
+    if (models && !(models & (1 << (state.stub.model - 1))))
+      fail(`it's an app for another watch, not the ${MODEL_NAMES[state.stub.model]}`);
     const same = Object.entries(state.apps).find(([, p]) => p.name === pkg.name);
     const free = Array.from({ length: APP_SLOTS }, (_, i) => i).find((i) => !state.apps[i]);
 

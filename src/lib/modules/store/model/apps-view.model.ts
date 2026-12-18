@@ -1,5 +1,4 @@
 import { createEvent, createStore } from "effector";
-import { matchesDevice } from "$lib/modules/market/lib/devices";
 import { resolveCatalog, type AppCategory, type AppCompanion } from "../lib/app-catalog";
 
 export type AppSort = "new" | "downloads" | "name";
@@ -62,7 +61,9 @@ export function selectApps<T extends AppListing>(apps: readonly T[], view: AppsV
         .join(" ")
         .toLocaleLowerCase();
 
-      if (!matchesDevice(app.device, view.device)) return false;
+      // an app's `device` comes from its package (the store's publish hook): unset runs on every watch,
+      // unlike a face, where unset means the Watch Pro 2 (matchesDevice)
+      if (view.device && app.device && app.device !== view.device) return false;
       if (!terms.every((term) => text.includes(term))) return false;
 
       const catalog = resolveCatalog(app);

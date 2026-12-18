@@ -63,6 +63,8 @@ export const t = dict(
     appAbi: "App ABI",
     installedOnYourWatch: "Installed on your watch",
     installedOpenApps: "Installed — open it from Apps.",
+    appWrongWatch: (name: string, device: string) =>
+      `The connected watch is “${name}”, and this app is for the ${device} only. It can't be installed on this watch.`,
     stockBefore: "The watch runs stock firmware —",
     stockLink: "flash the patched firmware",
     stockAfter: " first.",
@@ -231,6 +233,8 @@ export const t = dict(
       appAbi: "ABI приложения",
       installedOnYourWatch: "Установлено на ваших часах",
       installedOpenApps: "Установлено — откройте его в Apps.",
+      appWrongWatch: (name, device) =>
+        `Подключены часы «${name}», а это приложение только для ${device}. На эти часы его не установить.`,
       stockBefore: "На часах стоковая прошивка —",
       stockLink: "сначала прошейте пропатченную",
       stockAfter: ".",
@@ -397,6 +401,8 @@ export const t = dict(
       appAbi: "ABI застосунку",
       installedOnYourWatch: "Встановлено на вашому годиннику",
       installedOpenApps: "Встановлено — відкрийте його в Apps.",
+      appWrongWatch: (name, device) =>
+        `Підключено годинник «${name}», а цей застосунок лише для ${device}. На цей годинник його не встановити.`,
       stockBefore: "На годиннику стокова прошивка —",
       stockLink: "спершу прошийте пропатчену",
       stockAfter: ".",
@@ -562,6 +568,8 @@ export const t = dict(
       appAbi: "ABI de la app",
       installedOnYourWatch: "Instalada en tu reloj",
       installedOpenApps: "Instalada: ábrela desde Apps.",
+      appWrongWatch: (name, device) =>
+        `El reloj conectado es «${name}» y esta app es solo para el ${device}. No se puede instalar en este reloj.`,
       stockBefore: "El reloj tiene el firmware de fábrica:",
       stockLink: "instala primero el firmware parcheado",
       stockAfter: ".",
@@ -726,6 +734,8 @@ export const t = dict(
       appAbi: "ऐप ABI",
       installedOnYourWatch: "आपकी घड़ी पर इंस्टॉल है",
       installedOpenApps: "इंस्टॉल हो गया — इसे Apps से खोलें।",
+      appWrongWatch: (name, device) =>
+        `कनेक्ट की गई घड़ी “${name}” है, और यह ऐप सिर्फ़ ${device} के लिए है। इसे इस घड़ी पर इंस्टॉल नहीं किया जा सकता।`,
       stockBefore: "घड़ी पर स्टॉक फ़र्मवेयर है —",
       stockLink: "पहले पैच्ड फ़र्मवेयर फ़्लैश करें",
       stockAfter: "।",
