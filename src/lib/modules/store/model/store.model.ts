@@ -314,10 +314,19 @@ export const $packageFetching = combine(
   (a, b) => a || b,
 );
 
+/**
+ * The app record names one watch (its package declares it) and the connected one is another: the
+ * page says so and Install is off. planInstall checks the package's own byte again.
+ */
+export const $appWrongWatch = combine(apps.$one, bleModel.$bleInfo, (rec, info) =>
+  Boolean(rec?.device && info && watchDevice(info.name) !== rec.device),
+);
+
 sample({
   clock: appInstallRequested,
-  source: apps.$one,
-  filter: (rec): rec is RecordModel => Boolean(rec?.package),
+  source: { rec: apps.$one, wrong: $appWrongWatch },
+  filter: ({ rec, wrong }) => Boolean(rec?.package) && !wrong,
+  fn: ({ rec }) => rec!,
   target: storeApi.fetchAppPackageFx,
 });
 sample({

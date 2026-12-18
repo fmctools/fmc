@@ -10,6 +10,7 @@ import {
   MODEL_WP3,
   parsePackageHeader,
   parseStubReply,
+  appModels,
   planInstall,
   samePackage,
   STUB_SLOT,
@@ -132,8 +133,17 @@ test("a watch with the stub reports its release, the loader and the apps by slot
 // ---- installing ----
 // a whole, valid package the way wp2apps `pack` builds one: header (its own CRC over 0x34 bytes),
 // image, relocation table; the header's CRC field covers image ‖ table
-function pack(name: string, size: number, kind = 0, abiMinor = 3, model = 0) {
+function pack(
+  name: string,
+  size: number,
+  kind = 0,
+  abiMinor = 3,
+  model = 0,
+  head = new Uint8Array(),
+) {
   const body = new Uint8Array(size + 8).map((_, i) => (i * 31) & 0xff); // image + 2 relocs
+
+  body.set(head); // the image's first bytes: an app_features! record
   const h = new Uint8Array(64);
   const dv = new DataView(h.buffer);
 
@@ -175,6 +185,24 @@ test("an app goes to its own slot when it's there, else the first free one; a lo
   expect(planInstall(pack("loader", 300, 1), state({}), crc32).slot).toBe(LOADER_SLOT);
   expect(planInstall(pack("loader", 300, 1, 3, 2), state({}, 3, MODEL_WP3), crc32).slot).toBe(
     LOADER_SLOT,
+  );
+});
+
+test("an app declared for one watch installs only there (app_features! models)", () => {
+  const wp3Only = pack(
+    "lab",
+    64,
+    0,
+    3,
+    0,
+    new Uint8Array([...new TextEncoder().encode("WP2F"), 0, 2, 0, 0]),
+  );
+
+  expect(appModels(wp3Only)).toBe(2);
+  expect(appModels(pack("lab", 64))).toBe(0);
+  expect(planInstall(wp3Only, state({}, 3, MODEL_WP3), crc32).slot).toBe(0);
+  expect(() => planInstall(wp3Only, state({}), crc32)).toThrow(
+    /another watch, not the Watch Pro 2/,
   );
 });
 

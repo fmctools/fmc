@@ -37,9 +37,9 @@ describe("Apps catalog browsing", () => {
     expect(ids({ ...defaultAppsView, query: "platforms" })).toEqual(["a"]);
     expect(apps.map((app) => app.id)).toEqual(["a", "b", "c"]);
   });
-  test("filters devices and keeps legacy records under WP2", () => {
+  test("filters devices; an app that names none runs on every watch", () => {
     expect(ids({ ...defaultAppsView, device: "watch_pro_2" })).toEqual(["a", "c"]);
-    expect(ids({ ...defaultAppsView, device: "watch_3_pro" })).toEqual(["b"]);
+    expect(ids({ ...defaultAppsView, device: "watch_3_pro" })).toEqual(["b", "c"]);
     expect(ids({ ...defaultAppsView, device: "watch_3_pro", query: "sky" })).toEqual([]);
   });
   test("orders newest, downloads and names, including missing download counts", () => {

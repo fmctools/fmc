@@ -10,7 +10,7 @@
   import { StatStrip } from "$lib/shared/components/stat-strip";
   import { fileUrl, pb } from "$lib/shared/api";
   import { compact, day } from "$lib/shared/lib/format";
-  import { deviceLabel } from "$lib/modules/market/lib/devices";
+  import { DEVICES, deviceLabel } from "$lib/modules/market/lib/devices";
   import { bleModel } from "$lib/modules/device/model";
   import { resolveCatalog } from "../lib/app-catalog";
   import { MAKE_AN_APP } from "../lib/links";
@@ -31,6 +31,7 @@
     appInstallRequested,
     $packageFetching: fetching,
     $imageErr: fetchErr,
+    $appWrongWatch: wrongWatch,
   } = storeModel;
   const state = $derived($app ? $onWatch[$app.id] : undefined);
   const {
@@ -151,7 +152,7 @@
             <Button
               size="large"
               onClick={() => appInstallRequested()}
-              disabled={!$app.package || busy || state === "installed"}
+              disabled={!$app.package || busy || state === "installed" || $wrongWatch}
             >
               <Icon name={state === "update" ? "upgrade" : "install_desktop"} size={22} />
               {state === "update"
@@ -162,6 +163,14 @@
             </Button>
           {/if}
         </div>
+        {#if $wrongWatch}
+          <p class="err" role="alert">
+            {$t.appWrongWatch(
+              $watch?.name ?? $t.unnamed,
+              DEVICES.find((d) => d.value === $app.device)?.label ?? $app.device,
+            )}
+          </p>
+        {/if}
         {#if $installing}
           <div class="progress">
             <div class="progress-row type-caption">
