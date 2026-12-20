@@ -105,6 +105,8 @@ device/lib/
   ble.ts           # Web Bluetooth session: connect, pair, upload, firmware update
   ota-image.ts     # the AOTA firmware container: verify before offering it to a watch
   wp2.ts           # what the App Loader stub reports: its release, the loader, the apps by slot
+  figos.ts         # a watch running figOS (INFO 0xFC): its apps from `app list` over the stub's
+                   # channel (MSG/EVENT), kind-3 packages into slot 0xFB, `@APP` lines; figOS apps only
 ```
 
 Every watchface install ends in `flashFx` (`ble.model`): `fitForWatch`, `assertFlashable`, then

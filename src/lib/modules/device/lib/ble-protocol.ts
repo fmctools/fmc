@@ -124,6 +124,14 @@ export const CMD = {
   stubDataWp3Rep: C(0xffff, 0xb0a9),
   stubEnd: C(0xffff, 0x90a3),
   stubEndRep: C(0xffff, 0xb0a3),
+  // the stub's channel to the running app (cmf-watch-sdk docs/abi-1.1.md, wp2apps/channel.py): MSG
+  // ([slot] + data) answered with a status, PING (the watch sends EVENTs only after a host frame),
+  // and the app's EVENTs ([seq, slot] + data), unasked. On figOS the app is figOS (figos.ts)
+  stubMsg: C(0xffff, 0x90a5),
+  stubMsgRep: C(0xffff, 0xb0a5),
+  stubEvent: C(0xffff, 0xb0a6),
+  stubPing: C(0xffff, 0x90a7),
+  stubPingRep: C(0xffff, 0xb0a7),
 };
 // the watch sends authFailed in plaintext (6 bytes — not a multiple of the AES block): it failed to decrypt with the key
 const PLAINTEXT = new Set([

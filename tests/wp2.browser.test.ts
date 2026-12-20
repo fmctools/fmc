@@ -14,6 +14,7 @@ import {
   planInstall,
   samePackage,
   STUB_SLOT,
+  SHELL_SLOT,
   type Wp2State,
 } from "$lib/modules/device/lib/wp2";
 // built by cmf-watch-sdk (widget-templates) package.pack: an app with 2 widget icons, and the same
@@ -127,7 +128,9 @@ test("a watch with the stub reports its release, the loader and the apps by slot
   expect(state?.loader?.name).toBe("loader");
   expect(Object.keys(state!.apps)).toEqual(["3"]);
   expect(state!.apps[3].name).toBe("workout");
-  expect(asked).toEqual([STUB_SLOT, LOADER_SLOT, 0, 1, 2, 3, 4, 5, 6, 7]);
+  // SHELL_SLOT: is it figOS? An empty answer says no
+  expect(asked).toEqual([STUB_SLOT, SHELL_SLOT, LOADER_SLOT, 0, 1, 2, 3, 4, 5, 6, 7]);
+  expect(state!.figos).toBeNull();
 });
 
 // ---- installing ----

@@ -79,6 +79,21 @@ export const t = dict(
     step3b: "at the end of the watch's app list (list style, not the waterfall).",
     writeOwnApp: "Write your own app",
     appNotFound: "App not found.",
+    // figOS (a watch running the figOS firmware takes figOS apps only)
+    figosNeeds: "Needs the figOS firmware",
+    figosNoteTitle: "Your watch runs figOS",
+    figosNoteDesc: "It takes figOS apps only: no native apps, no App Loader",
+    figosHow:
+      "Needs the figOS firmware on the watch. FMC installs it over Bluetooth; an update replaces the app and keeps its data.",
+    installedFigos: "Installed — open it from figOS's app list.",
+    appNeedsFigos: (name: string) =>
+      `The connected watch is “${name}”, and it doesn't run figOS. This is a figOS app: it needs the figOS firmware.`,
+    appFigosOnly: (name: string) =>
+      `The connected watch is “${name}”, and it runs figOS, which takes figOS apps only.`,
+    remove: "Remove",
+    removing: "Removing…",
+    removedFromWatch: "Removed from the watch.",
+    watchFigos: (stub: number) => `Watch: figOS (stub ${stub}).`,
     // firmware shelf
     firmwaresTitle: "Firmware for CMF watches — FMC",
     riskTitle: "Firmware can brick a watch",
@@ -249,6 +264,20 @@ export const t = dict(
       step3b: "в конце списка приложений на часах (вид «список», не «водопад»).",
       writeOwnApp: "Написать своё приложение",
       appNotFound: "Приложение не найдено.",
+      figosNeeds: "Нужна прошивка figOS",
+      figosNoteTitle: "На часах figOS",
+      figosNoteDesc: "Она ставит только приложения figOS: без нативных приложений и App Loader",
+      figosHow:
+        "Нужна прошивка figOS на часах. FMC ставит приложение по Bluetooth; обновление заменяет его и сохраняет данные.",
+      installedFigos: "Установлено — откройте его в списке приложений figOS.",
+      appNeedsFigos: (name) =>
+        `Подключены часы «${name}», и на них нет figOS. Это приложение для figOS: ему нужна прошивка figOS.`,
+      appFigosOnly: (name) =>
+        `Подключены часы «${name}» с figOS, а figOS ставит только приложения figOS.`,
+      remove: "Удалить",
+      removing: "Удаляем…",
+      removedFromWatch: "Удалено с часов.",
+      watchFigos: (stub) => `Часы: figOS (stub ${stub}).`,
       firmwaresTitle: "Прошивки для часов CMF — FMC",
       riskTitle: "Прошивка может превратить часы в кирпич",
       riskDesc:
@@ -417,6 +446,20 @@ export const t = dict(
       step3b: "у кінці списку застосунків на годиннику (вигляд «список», не «водоспад»).",
       writeOwnApp: "Написати свій застосунок",
       appNotFound: "Застосунок не знайдено.",
+      figosNeeds: "Потрібна прошивка figOS",
+      figosNoteTitle: "На годиннику figOS",
+      figosNoteDesc: "Вона встановлює лише застосунки figOS: без нативних застосунків і App Loader",
+      figosHow:
+        "Потрібна прошивка figOS на годиннику. FMC встановлює застосунок через Bluetooth; оновлення замінює його й зберігає дані.",
+      installedFigos: "Встановлено — відкрийте його в списку застосунків figOS.",
+      appNeedsFigos: (name) =>
+        `Підключено годинник «${name}», і на ньому немає figOS. Це застосунок для figOS: йому потрібна прошивка figOS.`,
+      appFigosOnly: (name) =>
+        `Підключено годинник «${name}» з figOS, а figOS встановлює лише застосунки figOS.`,
+      remove: "Видалити",
+      removing: "Видаляємо…",
+      removedFromWatch: "Видалено з годинника.",
+      watchFigos: (stub) => `Годинник: figOS (stub ${stub}).`,
       firmwaresTitle: "Прошивки для годинників CMF — FMC",
       riskTitle: "Прошивка може перетворити годинник на цеглину",
       riskDesc:
@@ -584,6 +627,20 @@ export const t = dict(
       step3b: "al final de la lista de apps del reloj (vista de lista, no la cascada).",
       writeOwnApp: "Escribe tu propia app",
       appNotFound: "App no encontrada.",
+      figosNeeds: "Necesita el firmware figOS",
+      figosNoteTitle: "Tu reloj usa figOS",
+      figosNoteDesc: "Solo acepta apps de figOS: ni apps nativas ni App Loader",
+      figosHow:
+        "Necesita el firmware figOS en el reloj. FMC la instala por Bluetooth; una actualización reemplaza la app y conserva sus datos.",
+      installedFigos: "Instalada: ábrela desde la lista de apps de figOS.",
+      appNeedsFigos: (name) =>
+        `El reloj conectado es «${name}» y no usa figOS. Esta es una app de figOS: necesita el firmware figOS.`,
+      appFigosOnly: (name) =>
+        `El reloj conectado es «${name}» y usa figOS, que solo acepta apps de figOS.`,
+      remove: "Eliminar",
+      removing: "Eliminando…",
+      removedFromWatch: "Eliminada del reloj.",
+      watchFigos: (stub) => `Reloj: figOS (stub ${stub}).`,
       firmwaresTitle: "Firmware para relojes CMF — FMC",
       riskTitle: "El firmware puede dejar el reloj inservible",
       riskDesc:
@@ -750,6 +807,19 @@ export const t = dict(
       step3b: "खोलें (सूची वाला स्टाइल, वॉटरफ़ॉल नहीं)।",
       writeOwnApp: "अपना ऐप लिखें",
       appNotFound: "ऐप नहीं मिला।",
+      figosNeeds: "figOS फ़र्मवेयर चाहिए",
+      figosNoteTitle: "आपकी घड़ी पर figOS है",
+      figosNoteDesc: "यह सिर्फ़ figOS ऐप लेता है: नेटिव ऐप या App Loader नहीं",
+      figosHow:
+        "घड़ी पर figOS फ़र्मवेयर चाहिए। FMC इसे Bluetooth से इंस्टॉल करता है; अपडेट ऐप को बदलता है और उसका डेटा रखता है।",
+      installedFigos: "इंस्टॉल हो गया — इसे figOS की ऐप सूची से खोलें।",
+      appNeedsFigos: (name) =>
+        `जुड़ी हुई घड़ी “${name}” है, और उस पर figOS नहीं है। यह figOS ऐप है: इसे figOS फ़र्मवेयर चाहिए।`,
+      appFigosOnly: (name) => `जुड़ी हुई घड़ी “${name}” पर figOS है, जो सिर्फ़ figOS ऐप लेता है।`,
+      remove: "हटाएँ",
+      removing: "हटा रहे हैं…",
+      removedFromWatch: "घड़ी से हटा दिया गया।",
+      watchFigos: (stub) => `घड़ी: figOS (stub ${stub}).`,
       firmwaresTitle: "CMF घड़ियों के लिए फ़र्मवेयर — FMC",
       riskTitle: "फ़र्मवेयर घड़ी को हमेशा के लिए खराब कर सकता है",
       riskDesc: "ये इमेज आधिकारिक नहीं हैं और रिकवरी की गारंटी नहीं है। कुछ भी फ़्लैश करने से पहले सीमाएं पढ़ें।",

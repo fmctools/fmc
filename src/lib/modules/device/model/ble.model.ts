@@ -10,7 +10,7 @@ import {
   type WatchSlots,
 } from "../lib/ble";
 import { checkOtaTarget, watchDevice } from "../lib/ota-image";
-import type { Wp2State } from "../lib/wp2";
+import { isFigos, type Wp2State } from "../lib/wp2";
 import { rememberDial, unclaimDial } from "../lib/catalog-names";
 import {
   assertFlashable,
@@ -239,6 +239,8 @@ sample({
 });
 // a flash rewrote what the watch runs, and the watch restarts after it — ask again on reconnect
 reset({ clock: [disconnected, flashFirmwareFx.done], target: $wp2 });
+/** The watch runs figOS (INFO of the shell's slot, figos.ts): it takes figOS apps and nothing else. */
+export const $figos = $wp2.map((w) => isFigos(w));
 
 // ---- installing a .wp2app (an app, or the loader) ----
 export const $installProgress = createStore<number | null>(null);
@@ -292,9 +294,47 @@ sample({
   target: $installError,
 });
 reset({ clock: installPackageFx.finally, target: $installProgress });
+
+// ---- removing a figOS app: `app remove <id>` on figOS's console ----
+export const figosRemoveRequested = createEvent<string>();
+export const $figosRemoved = createStore<string | null>(null); // the id, once it's gone
+export const $figosRemoveError = createStore("");
+const figosRemoveFx = attach({
+  source: t,
+  effect: async (t, id: string) => {
+    if (!watch) throw new Error(t.connectFirstErr);
+    await watch.figosRemove(id);
+    return { id, state: (await watch.readWp2()) ?? ("stock" as const) };
+  },
+});
+export const $figosRemoving = figosRemoveFx.pending;
+
+sample({
+  clock: figosRemoveRequested,
+  source: { busy: figosRemoveFx.pending, installing: installPackageFx.pending },
+  filter: ({ busy, installing }) => !busy && !installing,
+  fn: (_, id) => id,
+  target: figosRemoveFx,
+});
+sample({
+  clock: figosRemoveFx.doneData,
+  fn: ({ id }) => id,
+  target: $figosRemoved,
+});
+sample({
+  clock: figosRemoveFx.doneData,
+  fn: ({ state }) => state,
+  target: $wp2,
+});
+sample({
+  clock: figosRemoveFx.failData,
+  source: bt,
+  fn: (w, e) => bleText(w, e.message),
+  target: $figosRemoveError,
+});
 reset({
-  clock: [packageInstallRequested, installReset, disconnected],
-  target: [$installed, $installError],
+  clock: [packageInstallRequested, installReset, disconnected, figosRemoveRequested],
+  target: [$installed, $installError, $figosRemoved, $figosRemoveError],
 });
 
 // ---- the log ----
