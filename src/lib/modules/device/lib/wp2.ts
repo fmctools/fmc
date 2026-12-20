@@ -6,11 +6,20 @@
 // holds. Stock firmware passes commands it doesn't know to a default branch that ignores them —
 // the branch the stub hooks — so a stock watch simply doesn't answer.
 
+import type { FigosApp } from "./figos";
+
 /** Package slots 0–7 hold apps; L (0xFF) the loader. */
 export const APP_SLOTS = 8;
 export const LOADER_SLOT = 0xff;
 /** INFO for this slot answers the stub's release instead of a header (stub 2+). */
 export const STUB_SLOT = 0xfe;
+/** figOS (figos.ts): INFO for this slot answers the shell's header on a figOS watch, BAD_REQUEST elsewhere. */
+export const SHELL_SLOT = 0xfc;
+/** figOS: where a figOS app goes in (W.pkg); figOS installs it from there and deletes it. */
+export const WASM_SLOT = 0xfb;
+/** Package kinds: 0 app, 1 loader, 2 the figOS shell, 3 a figOS app (the image is a .wasm module). */
+export const KIND_SHELL = 2;
+export const KIND_WASM = 3;
 
 export const STATUS_OK = 0;
 export const STATUS_BAD_REQUEST = 1;
@@ -53,7 +62,16 @@ export interface Wp2State {
   loader: Wp2Package | null;
   /** slot → package, apps only */
   apps: Record<number, Wp2Package>;
+  /**
+   * null: the stub isn't figOS's. On a figOS watch: its installed apps, from figOS's `app list` (no
+   * slots, no loader there); an empty list also when figOS didn't answer.
+   */
+  figos?: FigosApp[] | null;
 }
+
+/** Does the watch run figOS? Then it takes figOS apps only. */
+export const isFigos = (s: Wp2State | "stock" | null | undefined): boolean =>
+  Boolean(s && s !== "stock" && s.figos);
 
 export const HEADER_SIZE = 64;
 
@@ -184,7 +202,14 @@ export function planInstall(data: Uint8Array, state: Wp2State, crc32: (d: Uint8A
 
   let slot: number;
 
-  if (pkg.kind === 1) {
+  // figOS takes figOS apps and nothing else; any other stub takes no figOS app
+  if (isFigos(state) && pkg.kind !== KIND_WASM)
+    fail("the watch runs figOS, which takes figOS apps only");
+  if (pkg.kind === KIND_WASM) {
+    if (!isFigos(state)) fail("it's a figOS app, and the watch doesn't run the figOS firmware");
+    if (relocs !== 0 || data.length !== end) fail("a figOS app has no relocations or trailer");
+    slot = WASM_SLOT;
+  } else if (pkg.kind === 1) {
     if (data[LOADER_MODEL_OFFSET] !== LOADER_MODELS[state.stub.model])
       fail(`it's an App Loader for another watch, not the ${MODEL_NAMES[state.stub.model]}`);
     slot = LOADER_SLOT;

@@ -23,6 +23,7 @@
   import { fileUrl } from "$lib/shared/api";
   import { compact } from "$lib/shared/lib/format";
   import { MAKE_AN_APP } from "../lib/links";
+  import { FIGOS_DEVICE } from "$lib/modules/device/lib/figos";
   import { storeModel } from "../model";
   import { t } from "../i18n";
 
@@ -34,6 +35,7 @@
     $appsLoading: loading,
     $storeErr: storeErr,
     $appsOnWatch: onWatch,
+    $watchShelf: watchShelf,
     appsRequested,
   } = storeModel;
 
@@ -46,6 +48,8 @@
       options: [
         { value: "", label: $filtersText.allDevices },
         ...DEVICES.filter((d) => d.value === "watch_pro_2" || d.value === "watch_3_pro"),
+        // a Watch Pro 2 running the figOS firmware: its own apps, and no others
+        { value: FIGOS_DEVICE, label: "figOS" },
       ],
       pick: (device: string) => appsViewPatched({ device }),
     },
@@ -184,15 +188,26 @@
   {/snippet}
 
   <div class="shelf">
-    <!-- an app does nothing on a watch without the loader, so that comes before the list -->
-    <a class="loader-note" href="/firmware">
-      <Icon name="memory" size={20} class="glyph" />
-      <span class="text">
-        <span class="title type-button-small">{$t.loaderNoteTitle}</span>
-        <span class="desc type-small">{$t.loaderNoteDesc}</span>
-      </span>
-      <Icon name="chevron_right" size={20} class="go" />
-    </a>
+    {#if $watchShelf === "figos"}
+      <!-- a figOS watch is shown figOS apps only, and the firmware shelf has nothing for it -->
+      <div class="loader-note">
+        <Icon name="memory" size={20} class="glyph" />
+        <span class="text">
+          <span class="title type-button-small">{$t.figosNoteTitle}</span>
+          <span class="desc type-small">{$t.figosNoteDesc}</span>
+        </span>
+      </div>
+    {:else}
+      <!-- an app does nothing on a watch without the loader, so that comes before the list -->
+      <a class="loader-note" href="/firmware">
+        <Icon name="memory" size={20} class="glyph" />
+        <span class="text">
+          <span class="title type-button-small">{$t.loaderNoteTitle}</span>
+          <span class="desc type-small">{$t.loaderNoteDesc}</span>
+        </span>
+        <Icon name="chevron_right" size={20} class="go" />
+      </a>
+    {/if}
 
     {#if $storeErr}<Text as="p" variant="caption" tone="error">{$storeErr}</Text>{/if}
 
@@ -422,7 +437,7 @@
     }
   }
   a.row,
-  .loader-note {
+  a.loader-note {
     height: 100%;
     transition:
       background-color 0.15s ease,

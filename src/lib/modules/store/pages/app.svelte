@@ -14,6 +14,7 @@
   import { bleModel } from "$lib/modules/device/model";
   import { resolveCatalog } from "../lib/app-catalog";
   import { MAKE_AN_APP } from "../lib/links";
+  import { FIGOS_DEVICE } from "$lib/modules/device/lib/figos";
   import { storeModel } from "../model";
   import { t } from "../i18n";
 
@@ -32,6 +33,7 @@
     $packageFetching: fetching,
     $imageErr: fetchErr,
     $appWrongWatch: wrongWatch,
+    appRemoveRequested,
   } = storeModel;
   const state = $derived($app ? $onWatch[$app.id] : undefined);
   const {
@@ -42,10 +44,16 @@
     $installProgress: installProgress,
     $installed: installed,
     $installError: installError,
+    $figos: figos,
+    $figosRemoving: removing,
+    $figosRemoved: removed,
+    $figosRemoveError: removeError,
     connectRequested,
   } = bleModel;
-  const busy = $derived($installing || $fetching);
-  const error = $derived($fetchErr || $installError);
+  const busy = $derived($installing || $fetching || $removing);
+  const error = $derived($fetchErr || $installError || $removeError);
+  // a figOS app (WebAssembly): it needs the figOS firmware, not the patched one and the App Loader
+  const figosApp = $derived($app?.device === FIGOS_DEVICE);
 
   $effect(() => {
     appRequested(id);
@@ -125,8 +133,8 @@
           {/if}
           <p class="by type-small">
             {#if $app.author}{$app.author}{/if}
-            {#if $app.author && deviceLabel($app.device)}·{/if}
-            {deviceLabel($app.device)}
+            {#if $app.author && (figosApp || deviceLabel($app.device))}·{/if}
+            {figosApp ? $t.figosNeeds : deviceLabel($app.device)}
           </p>
         </div>
       </header>
@@ -152,7 +160,7 @@
             <Button
               size="large"
               onClick={() => appInstallRequested()}
-              disabled={!$app.package || busy || state === "installed" || $wrongWatch}
+              disabled={!$app.package || busy || state === "installed" || Boolean($wrongWatch)}
             >
               <Icon name={state === "update" ? "upgrade" : "install_desktop"} size={22} />
               {state === "update"
@@ -161,9 +169,25 @@
                   ? $t.installed
                   : $t.install}
             </Button>
+            {#if $figos && state}
+              <!-- figOS removes an app with its console's `app remove <id>` -->
+              <Button
+                size="large"
+                kind="secondary"
+                onClick={() => appRemoveRequested()}
+                disabled={busy}
+              >
+                <Icon name="delete" size={22} />
+                {$removing ? $t.removing : $t.remove}
+              </Button>
+            {/if}
           {/if}
         </div>
-        {#if $wrongWatch}
+        {#if $wrongWatch === "needsFigos"}
+          <p class="err" role="alert">{$t.appNeedsFigos($watch?.name ?? $t.unnamed)}</p>
+        {:else if $wrongWatch === "figosOnly"}
+          <p class="err" role="alert">{$t.appFigosOnly($watch?.name ?? $t.unnamed)}</p>
+        {:else if $wrongWatch}
           <p class="err" role="alert">
             {$t.appWrongWatch(
               $watch?.name ?? $t.unnamed,
@@ -183,11 +207,19 @@
         {#if $installed}
           <p class="ok">
             <Icon name="check_circle" size={20} />
-            {$t.installedOpenApps}
+            {$figos ? $t.installedFigos : $t.installedOpenApps}
+          </p>
+        {/if}
+        {#if $removed}
+          <p class="ok">
+            <Icon name="check_circle" size={20} />
+            {$t.removedFromWatch}
           </p>
         {/if}
         {#if error}<p class="err">{error}</p>{/if}
-        {#if $wp2 === "stock"}
+        {#if $wp2 === "stock" && figosApp}
+          <p class="muted type-caption">{$t.figosNeeds}.</p>
+        {:else if $wp2 === "stock"}
           <p class="muted type-caption">
             {$t.stockBefore} <a href="/firmware">{$t.stockLink}</a>{$t.stockAfter}
           </p>
@@ -213,31 +245,35 @@
       <details class="more">
         <summary class="type-subtitle">{$t.details}</summary>
         <div class="more-body">
-          <ol>
-            <li>
-              <span class="n type-label">1</span>
-              <span>
-                {$t.step1a} <a href="/firmware">{$t.step1Link}</a>
-                {$t.step1b}
-                <b>Apps</b>
-                {$t.step1c}
-              </span>
-            </li>
-            <li>
-              <span class="n type-label">2</span>
-              <span>
-                {$t.step2} <code>wp2apps</code>{$t.step2Tool}
-                <code class="cmd">wp2apps install app.wp2app --address …</code>
-              </span>
-            </li>
-            <li>
-              <span class="n type-label">3</span>
-              <span>
-                {$t.step3a} <b>Apps</b>
-                {$t.step3b}
-              </span>
-            </li>
-          </ol>
+          {#if figosApp}
+            <p>{$t.figosHow}</p>
+          {:else}
+            <ol>
+              <li>
+                <span class="n type-label">1</span>
+                <span>
+                  {$t.step1a} <a href="/firmware">{$t.step1Link}</a>
+                  {$t.step1b}
+                  <b>Apps</b>
+                  {$t.step1c}
+                </span>
+              </li>
+              <li>
+                <span class="n type-label">2</span>
+                <span>
+                  {$t.step2} <code>wp2apps</code>{$t.step2Tool}
+                  <code class="cmd">wp2apps install app.wp2app --address …</code>
+                </span>
+              </li>
+              <li>
+                <span class="n type-label">3</span>
+                <span>
+                  {$t.step3a} <b>Apps</b>
+                  {$t.step3b}
+                </span>
+              </li>
+            </ol>
+          {/if}
           <div class="links">
             {#if $app.source}
               <Button kind="secondary" href={$app.source} external>

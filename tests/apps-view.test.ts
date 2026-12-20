@@ -42,6 +42,20 @@ describe("Apps catalog browsing", () => {
     expect(ids({ ...defaultAppsView, device: "watch_3_pro" })).toEqual(["b", "c"]);
     expect(ids({ ...defaultAppsView, device: "watch_3_pro", query: "sky" })).toEqual([]);
   });
+  test("a figOS watch sees figOS apps only, any other watch none of them", () => {
+    const shelf = [...apps, { id: "f", name: "Tally", device: "figos", created: "2026-12-10" }];
+    const pick = (watch: "figos" | "other" | null, device = "") =>
+      selectApps(shelf, { ...defaultAppsView, device }, watch).map((app) => app.id);
+
+    expect(pick("figos")).toEqual(["f"]);
+    // the device filter doesn't reach past what the watch takes
+    expect(pick("figos", "watch_pro_2")).toEqual(["f"]);
+    expect(pick("other")).toEqual(["b", "a", "c"]);
+    expect(pick("other", "figos")).toEqual([]);
+    // no watch: figOS apps under their own filter only
+    expect(pick(null)).toEqual(["b", "a", "c"]);
+    expect(pick(null, "figos")).toEqual(["f"]);
+  });
   test("orders newest, downloads and names, including missing download counts", () => {
     expect(ids()).toEqual(["b", "a", "c"]);
     expect(ids({ ...defaultAppsView, sort: "downloads" })).toEqual(["a", "b", "c"]);

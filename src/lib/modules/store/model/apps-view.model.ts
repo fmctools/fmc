@@ -51,7 +51,21 @@ interface AppListing {
   slug?: string;
   description?: string;
 }
-export function selectApps<T extends AppListing>(apps: readonly T[], view: AppsView): T[] {
+/** What the connected watch takes: figOS apps only (`figos`), or anything but them (`other`). */
+export type WatchShelf = "figos" | "other";
+/** A listing's `device` for a figOS app (figos.ts FIGOS_DEVICE; the publish hook sets it for kind 3). */
+const FIGOS = "figos";
+
+/**
+ * The listings to show. `watch` is what the connected watch takes; with none (null) figOS apps show
+ * only under the `figos` device filter, which then shows nothing else.
+ */
+export function selectApps<T extends AppListing>(
+  apps: readonly T[],
+  view: AppsView,
+  watch: WatchShelf | null = null,
+): T[] {
+  const figosShelf = watch === "figos" || (watch === null && view.device === FIGOS);
   const terms = view.query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
 
   return apps
@@ -63,7 +77,10 @@ export function selectApps<T extends AppListing>(apps: readonly T[], view: AppsV
 
       // an app's `device` comes from its package (the store's publish hook): unset runs on every watch,
       // unlike a face, where unset means the Watch Pro 2 (matchesDevice)
-      if (view.device && app.device && app.device !== view.device) return false;
+      if ((app.device === FIGOS) !== figosShelf) return false;
+      // the figOS filter on a watch that doesn't run figOS: nothing for it
+      if (!figosShelf && view.device === FIGOS) return false;
+      if (!figosShelf && view.device && app.device && app.device !== view.device) return false;
       if (!terms.every((term) => text.includes(term))) return false;
 
       const catalog = resolveCatalog(app);

@@ -4,7 +4,14 @@
 // detail page. The detail page is a deep link, so it always asks for its record; when the list
 // is already here it shows that copy first and the fetch only refreshes it.
 import { combine, createEvent, createStore, sample, type Effect, type StoreValue } from "effector";
-import { samePackage, type Wp2Package, type Wp2State } from "$lib/modules/device/lib/wp2";
+import {
+  isFigos,
+  KIND_WASM,
+  samePackage,
+  type Wp2Package,
+  type Wp2State,
+} from "$lib/modules/device/lib/wp2";
+import { FIGOS_DEVICE, figosUpdate } from "$lib/modules/device/lib/figos";
 import type { RecordModel } from "pocketbase";
 import { bleModel } from "$lib/modules/device/model";
 import { flashable, isLoader, recordDevice } from "../lib/firmware";
@@ -12,7 +19,7 @@ import { watchDevice } from "$lib/modules/device/lib/ota-image";
 import { DEVICES, matchesDevice } from "$lib/modules/market/lib/devices";
 import * as storeApi from "./store.api";
 import { t } from "../i18n";
-import { $appsView, selectApps } from "./apps-view.model";
+import { $appsView, selectApps, type WatchShelf } from "./apps-view.model";
 export { $appsView, appsViewPatched } from "./apps-view.model";
 
 type StoreDict = StoreValue<typeof t>;
@@ -87,7 +94,18 @@ const apps = shelf(storeApi.loadAppsFx, storeApi.loadAppFx);
 const firmwares = shelf(storeApi.loadFirmwaresFx, storeApi.loadFirmwareFx);
 
 export const $apps = apps.$list;
-export const $shownApps = combine($apps, $appsView, (apps, view) => selectApps(apps, view));
+/**
+ * Which listings the connected watch takes: a figOS watch figOS apps only, any other watch none of
+ * them; null with no watch (or before the watch has said what it runs).
+ */
+export const $watchShelf = combine(
+  bleModel.$bleInfo,
+  bleModel.$wp2,
+  (info, wp2): WatchShelf | null => (isFigos(wp2) ? "figos" : info && wp2 ? "other" : null),
+);
+export const $shownApps = combine($apps, $appsView, $watchShelf, (apps, view, shelf) =>
+  selectApps(apps, view, shelf),
+);
 export const $app = apps.$one;
 export const $appsLoading = storeApi.loadAppsFx.pending;
 export const $appLoading = storeApi.loadAppFx.pending;
@@ -242,6 +260,15 @@ export const $appsOnWatch = combine(bleModel.$wp2, $appHeaders, (wp2, headers) =
   const out: Record<string, OnWatch> = {};
 
   if (!wp2 || wp2 === "stock") return out;
+  // figOS lists its apps by id (the package name) and version: a newer package is an update
+  if (isFigos(wp2)) {
+    for (const [id, h] of Object.entries(headers)) {
+      const there = h.kind === KIND_WASM && wp2.figos!.find((a) => a.id === h.name);
+
+      if (there) out[id] = figosUpdate(there, h.version) ? "update" : "installed";
+    }
+    return out;
+  }
   const installed = Object.values(wp2.apps);
 
   for (const [id, h] of Object.entries(headers)) {
@@ -281,7 +308,8 @@ const stubState = (
   rec: RecordModel | null,
   loaders: Record<string, Wp2Package>,
 ): OnWatch | null => {
-  if (!rec || !flashable(rec.device)) return null;
+  // figOS takes no firmware update or App Loader from the shelf
+  if (!rec || !flashable(rec.device) || isFigos(wp2)) return null;
   if (isLoader(rec.kind)) {
     const h = loaders[rec.id];
 
@@ -315,12 +343,37 @@ export const $packageFetching = combine(
 );
 
 /**
- * The app record names one watch (its package declares it) and the connected one is another: the
- * page says so and Install is off. planInstall checks the package's own byte again.
+ * Why the connected watch can't take this app, or false: the record names one watch (its package
+ * declares it) and this is another (`model`); a figOS app on a watch without figOS (`needsFigos`);
+ * any other app on a figOS watch (`figosOnly`). The page says so and Install is off; planInstall
+ * checks the package again.
  */
-export const $appWrongWatch = combine(apps.$one, bleModel.$bleInfo, (rec, info) =>
-  Boolean(rec?.device && info && watchDevice(info.name) !== rec.device),
+export const $appWrongWatch = combine(
+  apps.$one,
+  bleModel.$bleInfo,
+  bleModel.$wp2,
+  (rec, info, wp2): false | "model" | "needsFigos" | "figosOnly" => {
+    if (!rec || !info) return false;
+    if (rec.device === FIGOS_DEVICE) return wp2 && !isFigos(wp2) ? "needsFigos" : false;
+    if (isFigos(wp2)) return "figosOnly";
+    return rec.device && watchDevice(info.name) !== rec.device ? "model" : false;
+  },
 );
+
+/** The package name (on figOS, the app's id) of the app on the page, once its header is here. */
+export const $appPackageName = combine(apps.$one, $appHeaders, (rec, headers) =>
+  rec ? (headers[rec.id]?.name ?? null) : null,
+);
+/** Remove the page's app from a figOS watch. */
+export const appRemoveRequested = createEvent();
+
+sample({
+  clock: appRemoveRequested,
+  source: { name: $appPackageName, figos: bleModel.$figos },
+  filter: ({ name, figos }) => figos && Boolean(name),
+  fn: ({ name }) => name!,
+  target: bleModel.figosRemoveRequested,
+});
 
 sample({
   clock: appInstallRequested,
@@ -331,9 +384,15 @@ sample({
 });
 sample({
   clock: loaderInstallRequested,
-  source: { rec: $firmware, accepted: $riskAccepted, wrong: $wrongWatch },
-  filter: ({ rec, accepted, wrong }) =>
-    Boolean(rec?.image) && isLoader(rec?.kind) && flashable(rec?.device) && accepted && !wrong,
+  source: { rec: $firmware, accepted: $riskAccepted, wrong: $wrongWatch, figos: bleModel.$figos },
+  // figOS runs no App Loader
+  filter: ({ rec, accepted, wrong, figos }) =>
+    Boolean(rec?.image) &&
+    isLoader(rec?.kind) &&
+    flashable(rec?.device) &&
+    accepted &&
+    !wrong &&
+    !figos,
   fn: ({ rec }) => ({ rec: rec!, onProgress: imageProgressed }),
   target: storeApi.fetchLoaderPackageFx,
 });

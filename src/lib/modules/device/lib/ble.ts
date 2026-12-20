@@ -40,9 +40,21 @@ import {
   MODEL_WP3,
   STATUS_OK,
   STUB_SLOT,
+  SHELL_SLOT,
+  WASM_SLOT,
   type Wp2Package,
   type Wp2State,
 } from "./wp2";
+import {
+  eventLine,
+  installOutcome,
+  isFigosShell,
+  isListEnd,
+  msgPayload,
+  parseAppList,
+  removeOutcome,
+  type FigosApp,
+} from "./figos";
 
 export interface WatchInfo {
   /** The advertised name ("CMF Watch Pro 2 …", "CMF Watch Pro 3 …") ; factory identity is optional */
@@ -63,6 +75,10 @@ export class NoFreeSlotError extends Error {}
 // old_wf_id doesn't name a dial the watch actually has (removed on the watch, watch reset, or a
 // different physical unit). Recoverable here — the upload is retried as a plain append.
 class StaleSlotError extends Error {}
+// figOS sent no final line in time: what was asked may or may not have happened
+export class FigosSilentError extends Error {}
+// the stub's MSG statuses worth waiting out: its inbox is FULL, or a stock popup covers figOS (PAUSED)
+const MSG_RETRY = [8, 9];
 
 // How many watchfaces the watch holds. The source is the a055 header (byte 3, see onNotify),
 // which reads 07 on every Pro 2 sample so far; these constants are only the fallback for a
@@ -169,6 +185,8 @@ export class Watch {
   handlers = new Map<number, (p: Uint8Array) => void | Promise<void>>();
   rx: Promise<void> = Promise.resolve(); // serializes inbound notifications, see subscribe()
   shellWaiter: ((s: string) => void) | null = null;
+  /** Who hears figOS's `@` lines (the channel's EVENTs), see figosLines. */
+  lineListeners = new Set<(line: string) => void>();
   identity: WatchIdentity | null = null;
   private identityReply: ((s: string) => void) | null = null;
   shellService: string | null = null; // where shellBlast found the shell, for its next try
@@ -623,6 +641,11 @@ export class Watch {
         !isKnownCmd(res.key) || verbose() ? toHex(res.payload) : "",
       );
     if (res.key === CMD.battery && res.payload.length) this.battery = res.payload[0];
+    if (res.key === CMD.stubEvent) {
+      const line = eventLine(res.payload);
+
+      if (line) this.heard(line);
+    }
     if (res.key === CMD.wfInstalled) {
       // built-ins ‖ 0xFFFFFFFF ‖ gallery ids (§9.5g) — the sentinel just separates two groups
       // the UI doesn't distinguish, so flatten
@@ -1056,6 +1079,18 @@ export class Watch {
       return null;
     }
     const stub = parseStubReply(stubReply);
+
+    // figOS's stub answers the shell's header for SHELL_SLOT, any other says BAD_REQUEST. figOS keeps no
+    // slots and no loader: what it has installed comes from figOS itself
+    if (isFigosShell(await info(SHELL_SLOT, 2500).catch(() => new Uint8Array([0xff])))) {
+      const figos = await this.figosList().catch((e) => {
+        dbg("figOS: app list:", errText(e));
+        return [] as FigosApp[];
+      });
+
+      dbg("wp2: figOS", { stub, figos });
+      return { stub, loader: null, apps: {}, figos };
+    }
     const read = async (slot: number): Promise<Wp2Package | null> => {
       const r = await info(slot, 4000);
 
@@ -1070,7 +1105,7 @@ export class Watch {
       if (p) apps[slot] = p;
     }
     dbg("wp2:", { stub, loader, apps });
-    return { stub, loader, apps };
+    return { stub, loader, apps, figos: null };
   }
 
   // Install a .wp2app into the App Loader — port of cmf-watch-sdk install.py: BEGIN (slot, size, CRC of
@@ -1126,10 +1161,105 @@ export class Watch {
       onProgress(Math.min(99, Math.floor(((off + part.length) / body.length) * 100)));
     }
     // the stub's decrypt returns nothing for an empty plaintext, so END carries one dummy byte
-    await call(CMD.stubEnd, CMD.stubEndRep, new Uint8Array([0]));
+    const end = () => call(CMD.stubEnd, CMD.stubEndRep, new Uint8Array([0]));
+
+    if (slot === WASM_SLOT) {
+      // END says only that the stub kept the package: figOS installs it and then says how it went
+      const lines = await this.figosLines(end, (l) => installOutcome(l) !== null).catch((e) => {
+        throw e instanceof FigosSilentError
+          ? new FigosSilentError(
+              `the watch has ${pkg.name}, and figOS hasn't said yet whether it installed it — look on the watch`,
+            )
+          : e;
+      });
+      const outcome = installOutcome(lines.at(-1)!)!;
+
+      if (!outcome.ok) throw new Error(`figOS didn't install ${pkg.name}: ${outcome.why}`);
+    } else await end();
     onProgress(100);
     this.status("connected");
     return { name: pkg.name, slot };
+  }
+
+  // ---- figOS's console over the stub's channel (figos.ts) ----
+
+  /** A line from figOS (an EVENT), to whoever waits for one. */
+  heard(line: string) {
+    dbg("figOS:", line);
+    for (const l of this.lineListeners) l(line);
+  }
+
+  /** One console line as a MSG to figOS; a FULL or PAUSED inbox is retried for a few seconds. */
+  async figosMsg(line: string) {
+    const payload = msgPayload(line);
+    const deadline = Date.now() + 5000;
+
+    for (let delay = 20; ; delay = Math.min(delay * 2, 500)) {
+      await this.send(CMD.stubMsg, payload);
+      const r = await this.waitFor(CMD.stubMsgRep, 4000);
+
+      if (r[0] === STATUS_OK) return;
+      if (!MSG_RETRY.includes(r[0]) || Date.now() + delay > deadline)
+        throw new Error(`the watch refused “${line}”: ${STATUS_NAMES[r[0]] ?? `status ${r[0]}`}`);
+      await new Promise((res) => setTimeout(res, delay));
+    }
+  }
+
+  /**
+   * Run `request`, then collect figOS's lines until `last` accepts one (the lines so far are
+   * returned, that one last). An `@ERR` line fails it; silence past `ms` is a FigosSilentError. The
+   * watch sends EVENTs only while the host has sent a frame lately, so a quiet wait PINGs every
+   * 250 ms — one write at a time, as Web Bluetooth wants.
+   */
+  async figosLines(request: () => Promise<unknown>, last: (line: string) => boolean, ms = 10000) {
+    const got: string[] = [];
+    let wake = () => {};
+    const listen = (line: string) => {
+      got.push(line);
+      wake();
+    };
+
+    this.lineListeners.add(listen);
+    try {
+      await request();
+      const deadline = Date.now() + ms;
+
+      for (let seen = 0; ;) {
+        for (; seen < got.length; seen++) {
+          if (got[seen].startsWith("@ERR"))
+            throw new Error(`figOS refused it: ${got[seen].slice(4).trim() || "busy"}`);
+          if (last(got[seen])) return got.slice(0, seen + 1);
+        }
+        const left = deadline - Date.now();
+
+        if (left <= 0) throw new FigosSilentError("figOS didn't answer");
+        await new Promise<void>((res) => {
+          wake = res;
+          setTimeout(res, Math.min(250, left));
+        });
+        wake = () => {};
+        if (seen === got.length && Date.now() < deadline)
+          await this.send(CMD.stubPing, new Uint8Array([0])).catch(() => {});
+      }
+    } finally {
+      this.lineListeners.delete(listen);
+    }
+  }
+
+  /** figOS's installed apps (`app list`). */
+  async figosList(): Promise<FigosApp[]> {
+    return parseAppList(await this.figosLines(() => this.figosMsg("app list"), isListEnd));
+  }
+
+  /** `app remove <id>`: figOS deletes the app and its data. */
+  async figosRemove(id: string) {
+    const lines = await this.figosLines(
+      () => this.figosMsg(`app remove ${id}`),
+      (l) => removeOutcome(l) !== null,
+    );
+    const outcome = removeOutcome(lines.at(-1)!)!;
+
+    if (!outcome.ok) throw new Error(`figOS didn't remove ${id}: ${outcome.why}`);
   }
 
   // There was a probe()/sweep() pair here for guessing at undocumented commands. Removed after

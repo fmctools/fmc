@@ -106,6 +106,14 @@ const en = {
     `it needs app ABI ${need}, the watch's App Loader takes up to ${max}`,
   appSlotsTaken: (n: string) => `all ${n} app slots are taken — remove an app on the watch first`,
   // the reasons inside the sentences above, by their English words
+  // figOS (figos.ts): its console over the stub's channel
+  figosSilent: (name: string) =>
+    `the watch has ${name}, and figOS hasn't said yet whether it installed it — look on the watch`,
+  figosNotInstalled: (name: string, why: string) => `figOS didn't install ${name}: ${why}`,
+  figosNotRemoved: (id: string, why: string) => `figOS didn't remove ${id}: ${why}`,
+  figosRefused: (why: string) => `figOS refused it: ${why}`,
+  figosNoAnswer: "figOS didn't answer",
+  refusedLine: (line: string, why: string) => `the watch refused “${line}”: ${why}`,
   reasons: {
     "bad request": "bad request",
     "storage error": "storage error",
@@ -124,6 +132,11 @@ const en = {
     "broken widget icon trailer": "broken widget icon trailer",
     "body checksum": "body checksum",
     "unknown kind": "unknown kind",
+    "the watch runs figOS, which takes figOS apps only":
+      "the watch runs figOS, which takes figOS apps only",
+    "it's a figOS app, and the watch doesn't run the figOS firmware":
+      "it's a figOS app, and the watch doesn't run the figOS firmware",
+    "a figOS app has no relocations or trailer": "a figOS app has no relocations or trailer",
   } as Record<string, string>,
 };
 
@@ -220,6 +233,13 @@ export const bt = dict(en, {
       `нужен ABI приложений ${need}, App Loader на часах поддерживает до ${max}`,
     appSlotsTaken: (n) =>
       `все ${n} слотов для приложений заняты — сначала удалите приложение на часах`,
+    figosSilent: (name) =>
+      `${name} уже на часах, но figOS пока не сказала, установила ли его — посмотрите на часах`,
+    figosNotInstalled: (name, why) => `figOS не установила ${name}: ${why}`,
+    figosNotRemoved: (id, why) => `figOS не удалила ${id}: ${why}`,
+    figosRefused: (why) => `figOS отказала: ${why}`,
+    figosNoAnswer: "figOS не ответила",
+    refusedLine: (line, why) => `часы отклонили «${line}»: ${why}`,
     reasons: {
       "bad request": "неверный запрос",
       "storage error": "ошибка памяти",
@@ -238,6 +258,12 @@ export const bt = dict(en, {
       "broken widget icon trailer": "повреждён блок иконок виджета",
       "body checksum": "контрольная сумма данных",
       "unknown kind": "неизвестный тип",
+      "the watch runs figOS, which takes figOS apps only":
+        "на часах figOS, а она ставит только приложения figOS",
+      "it's a figOS app, and the watch doesn't run the figOS firmware":
+        "это приложение для figOS, а на часах нет прошивки figOS",
+      "a figOS app has no relocations or trailer":
+        "у приложения figOS не бывает таблицы релокаций и хвоста",
     },
   },
   uk: {
@@ -332,6 +358,13 @@ export const bt = dict(en, {
       `потрібен ABI застосунків ${need}, App Loader на годиннику підтримує до ${max}`,
     appSlotsTaken: (n) =>
       `усі ${n} слотів для застосунків зайняті — спершу видаліть застосунок на годиннику`,
+    figosSilent: (name) =>
+      `${name} уже на годиннику, але figOS ще не сказала, чи встановила його — подивіться на годиннику`,
+    figosNotInstalled: (name, why) => `figOS не встановила ${name}: ${why}`,
+    figosNotRemoved: (id, why) => `figOS не видалила ${id}: ${why}`,
+    figosRefused: (why) => `figOS відмовила: ${why}`,
+    figosNoAnswer: "figOS не відповіла",
+    refusedLine: (line, why) => `годинник відхилив «${line}»: ${why}`,
     reasons: {
       "bad request": "хибний запит",
       "storage error": "помилка пам'яті",
@@ -350,6 +383,12 @@ export const bt = dict(en, {
       "broken widget icon trailer": "пошкоджено блок іконок віджета",
       "body checksum": "контрольна сума даних",
       "unknown kind": "невідомий тип",
+      "the watch runs figOS, which takes figOS apps only":
+        "на годиннику figOS, а вона встановлює лише застосунки figOS",
+      "it's a figOS app, and the watch doesn't run the figOS firmware":
+        "це застосунок для figOS, а на годиннику немає прошивки figOS",
+      "a figOS app has no relocations or trailer":
+        "у застосунку figOS не буває таблиці релокацій і хвоста",
     },
   },
   es: {
@@ -445,6 +484,13 @@ export const bt = dict(en, {
       `necesita la ABI de apps ${need}, el App Loader del reloj admite hasta ${max}`,
     appSlotsTaken: (n) =>
       `los ${n} espacios para apps están ocupados — primero elimina una app en el reloj`,
+    figosSilent: (name) =>
+      `el reloj ya tiene ${name}, pero figOS aún no ha dicho si la instaló; míralo en el reloj`,
+    figosNotInstalled: (name, why) => `figOS no instaló ${name}: ${why}`,
+    figosNotRemoved: (id, why) => `figOS no eliminó ${id}: ${why}`,
+    figosRefused: (why) => `figOS lo rechazó: ${why}`,
+    figosNoAnswer: "figOS no respondió",
+    refusedLine: (line, why) => `el reloj rechazó «${line}»: ${why}`,
     reasons: {
       "bad request": "solicitud incorrecta",
       "storage error": "error de almacenamiento",
@@ -463,6 +509,12 @@ export const bt = dict(en, {
       "broken widget icon trailer": "bloque de iconos del widget dañado",
       "body checksum": "suma de comprobación de los datos",
       "unknown kind": "tipo desconocido",
+      "the watch runs figOS, which takes figOS apps only":
+        "el reloj usa figOS, que solo acepta apps de figOS",
+      "it's a figOS app, and the watch doesn't run the figOS firmware":
+        "es una app de figOS y el reloj no tiene el firmware figOS",
+      "a figOS app has no relocations or trailer":
+        "una app de figOS no lleva reubicaciones ni bloque final",
     },
   },
   hi: {
@@ -555,6 +607,13 @@ export const bt = dict(en, {
     cantInstall: (why) => `यह पैकेज इंस्टॉल नहीं हो सकता: ${why}`,
     needsAbi: (need, max) => `इसे ऐप ABI ${need} चाहिए, घड़ी का App Loader ${max} तक लेता है`,
     appSlotsTaken: (n) => `सभी ${n} ऐप स्लॉट भरे हैं — पहले घड़ी पर कोई ऐप हटाएं`,
+    figosSilent: (name) =>
+      `${name} घड़ी पर पहुँच गया, पर figOS ने अभी नहीं बताया कि उसे इंस्टॉल किया या नहीं — घड़ी पर देखें`,
+    figosNotInstalled: (name, why) => `figOS ने ${name} इंस्टॉल नहीं किया: ${why}`,
+    figosNotRemoved: (id, why) => `figOS ने ${id} नहीं हटाया: ${why}`,
+    figosRefused: (why) => `figOS ने मना किया: ${why}`,
+    figosNoAnswer: "figOS ने जवाब नहीं दिया",
+    refusedLine: (line, why) => `घड़ी ने “${line}” मना किया: ${why}`,
     reasons: {
       "bad request": "गलत अनुरोध",
       "storage error": "स्टोरेज त्रुटि",
@@ -573,6 +632,10 @@ export const bt = dict(en, {
       "broken widget icon trailer": "विजेट आइकन ब्लॉक खराब है",
       "body checksum": "डेटा चेकसम",
       "unknown kind": "अज्ञात प्रकार",
+      "the watch runs figOS, which takes figOS apps only": "घड़ी पर figOS है, जो सिर्फ़ figOS ऐप लेता है",
+      "it's a figOS app, and the watch doesn't run the figOS firmware":
+        "यह figOS ऐप है, और घड़ी पर figOS फ़र्मवेयर नहीं है",
+      "a figOS app has no relocations or trailer": "figOS ऐप में रिलोकेशन या ट्रेलर नहीं होते",
     },
   },
 });
@@ -674,7 +737,13 @@ const RULES: Rule[] = [
   [/^this way out is for a CMF Watch 3 Pro, not (.+)$/, (w, m) => w.stockOnlyPro3(m[1])],
   lit("stubReply"),
   [/^(.+) is running on the watch — /, (w, m) => w.appRunning(m[1])],
+  [/^the watch refused “(.+)”: (.+)$/, (w, m) => w.refusedLine(m[1], why(w, m[2]))],
   [/^the watch refused (\S+): (.+)$/, (w, m) => w.refusedCmd(m[1], why(w, m[2]))],
+  [/^the watch has (.+), and figOS hasn't said yet/, (w, m) => w.figosSilent(m[1])],
+  [/^figOS didn't install (\S+): (.+)$/, (w, m) => w.figosNotInstalled(m[1], m[2])],
+  [/^figOS didn't remove (\S+): (.+)$/, (w, m) => w.figosNotRemoved(m[1], m[2])],
+  [/^figOS refused it: (.+)$/, (w, m) => w.figosRefused(m[1])],
+  lit("figosNoAnswer"),
   [/^the watch has (\d+) bytes, expected (\d+)$/, (w, m) => w.bytesMismatch(m[1], m[2])],
   [
     /^can't install this package: it needs app ABI (\S+), the watch's App Loader takes up to (\S+)$/,

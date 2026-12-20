@@ -228,6 +228,8 @@
               {$t.checkingWatch}
             {:else if $wp2 === "stock"}
               {$t.watchStock}
+            {:else if $wp2?.figos}
+              {$t.watchFigos($wp2.stub.version)}
             {:else if $wp2}
               {$t.watchPatched($wp2.stub.version, $wp2.loader?.version)}
             {/if}
