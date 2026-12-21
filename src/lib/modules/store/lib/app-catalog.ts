@@ -13,6 +13,9 @@ export const APP_CATEGORIES = [
   "communication-assistants",
   "productivity-utilities",
   "games",
+  // apps that run as the watch face (`app_features!(FACE)`, stub 27): by the table or an author's
+  // "Category: Watch faces" line only, never guessed (a page app's listing says "next to the watch face" too)
+  "watch-faces",
 ] as const;
 
 export type AppCategory = (typeof APP_CATEGORIES)[number];
@@ -103,6 +106,9 @@ const CATALOG: Record<string, AppCatalogEntry> = {
   "vault-rush": { category: "games", companion: "standalone" },
   "word-guess": { category: "games", companion: "standalone" },
   "wrist-doom": { category: "games", companion: "standalone" },
+
+  // Watch faces
+  "face-clock": { category: "watch-faces", companion: "standalone" },
 };
 
 /** CATALOG by slug and by display name, both normalized, for matching a record. */
@@ -155,6 +161,7 @@ BY_NAME.set(nameKey("Wrist Doom"), CATALOG["wrist-doom"]);
 BY_NAME.set(nameKey("Sketch"), CATALOG["sketch"]);
 BY_NAME.set(nameKey("Telegram"), CATALOG["telegram"]);
 BY_NAME.set(nameKey("WhatsApp"), CATALOG["whatsapp"]);
+BY_NAME.set(nameKey("Face Clock"), CATALOG["face-clock"]);
 
 /** The category an author names in a listing line, e.g. "Category: Health & Fitness". */
 export function parseCategory(line: string): AppCategory | null {
@@ -185,6 +192,11 @@ export function parseCategory(line: string): AppCategory | null {
     case "games":
     case "game":
       return "games";
+    case "watchfaces":
+    case "watchface":
+    case "faces":
+    case "face":
+      return "watch-faces";
     default:
       return null;
   }
