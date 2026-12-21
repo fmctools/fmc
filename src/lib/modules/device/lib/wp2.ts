@@ -227,3 +227,65 @@ export function planInstall(data: Uint8Array, state: Wp2State, crc32: (d: Uint8A
   } else throw new Error("can't install this package: unknown kind");
   return { pkg, slot: slot!, body };
 }
+
+// ---- the emoji pack (cmf-watch-sdk docs/emoji.md) ----
+/** Where the stub takes an emoji pack: raw font bytes, not a .wp2app. */
+export const EMOJI_SLOT = 0xfd;
+/** The first stub that takes one; an older stub answers BAD_REQUEST. */
+export const EMOJI_STUB = 15;
+const EMOJI_MAX = 1024;
+const EMOJI_SIDE = 30;
+const EMOJI_HEADER = 16;
+const EMOJI_ENTRY = 16;
+
+/**
+ * The stub's own rules for a pack (wp2-core emoji::Check), run before a byte goes out: header
+ * `u32 0, u32 count, 8 zero bytes`, 1..1024 entries with code points ascending and ≤ U+10FFFF,
+ * every glyph 30 × 30 with its pixels past the index and inside the file. The stock reader trusts
+ * the file at every boot, so a pack that broke it would break every start — the stub checks again
+ * at END. And the watch: a Watch Pro 2 stub of `minStub` (at least 15) or newer, not figOS.
+ * Returns the number of emoji.
+ */
+export function checkEmojiPack(data: Uint8Array, state: Wp2State, minStub = EMOJI_STUB) {
+  const fail = (why: string) => {
+    throw new Error(`can't install this package: ${why}`);
+  };
+
+  if (state.stub.model !== MODEL_WP2 || isFigos(state))
+    fail("emoji packs are for the Watch Pro 2 only");
+  if (state.stub.version < Math.max(EMOJI_STUB, minStub))
+    fail("the watch's App Loader is too old for this emoji pack");
+  const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const count = data.length >= EMOJI_HEADER ? dv.getUint32(4, true) : 0;
+  const index = EMOJI_HEADER + count * EMOJI_ENTRY;
+  const bad = () => fail("not an emoji pack");
+
+  if (
+    count < 1 ||
+    count > EMOJI_MAX ||
+    data.length < index ||
+    dv.getUint32(0, true) !== 0 ||
+    dv.getUint32(8, true) !== 0 ||
+    dv.getUint32(12, true) !== 0
+  )
+    bad();
+  let last = -1;
+
+  for (let i = 0; i < count; i++) {
+    const at = EMOJI_HEADER + i * EMOJI_ENTRY;
+    const cp = dv.getUint32(at, true);
+    const off = dv.getUint32(at + 8, true);
+
+    if (
+      cp <= last ||
+      cp > 0x10ffff ||
+      dv.getUint16(at + 4, true) !== EMOJI_SIDE ||
+      dv.getUint16(at + 6, true) !== EMOJI_SIDE ||
+      off < index ||
+      off + EMOJI_SIDE * EMOJI_SIDE * 3 > data.length
+    )
+      bad();
+    last = cp;
+  }
+  return count;
+}

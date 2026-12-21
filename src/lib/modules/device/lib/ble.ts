@@ -44,6 +44,8 @@ import {
   WASM_SLOT,
   type Wp2Package,
   type Wp2State,
+  checkEmojiPack,
+  EMOJI_SLOT,
 } from "./wp2";
 import {
   eventLine,
@@ -1118,50 +1120,9 @@ export class Watch {
     onProgress: (pct: number) => void = () => {},
   ) {
     const { pkg, slot, body } = planInstall(data, state, crc32);
-    const call = async (req: number, rep: number, payload: Uint8Array) => {
-      await this.send(req, payload);
-      const r = await this.waitFor(rep, 8000);
 
-      if (r[0] !== STATUS_OK) {
-        const why = STATUS_NAMES[r[0]] ?? `status ${r[0]}`;
-
-        throw new Error(
-          r[0] === 5
-            ? `${pkg.name} is running on the watch — leave it and try again`
-            : `the watch refused ${cmdName(req)}: ${why}`,
-        );
-      }
-      return r;
-    };
-    const head = new Uint8Array(9),
-      hv = new DataView(head.buffer);
-
-    const dataCmds =
-      state.stub.model === MODEL_WP3
-        ? ([CMD.stubDataWp3, CMD.stubDataWp3Rep] as const)
-        : ([CMD.stubData, CMD.stubDataRep] as const);
-
-    head[0] = slot;
-    hv.setUint32(1, body.length, true);
-    hv.setUint32(5, crc32(body), true);
-    this.status(`installing ${pkg.name}…`);
     dbg("install", pkg.name, "v" + pkg.version, "slot", slot === LOADER_SLOT ? "L" : slot);
-    await call(CMD.stubBegin, CMD.stubBeginRep, head);
-    for (let off = 0; off < body.length; off += MAX_DATA) {
-      const part = body.subarray(off, off + MAX_DATA);
-      const req = new Uint8Array(4 + part.length);
-
-      new DataView(req.buffer).setUint32(0, off, true);
-      req.set(part, 4);
-      const r = await call(...dataCmds, req);
-      const written = new DataView(r.buffer, r.byteOffset).getUint32(1, true);
-
-      if (written !== off + part.length)
-        throw new Error(`the watch has ${written} bytes, expected ${off + part.length}`);
-      onProgress(Math.min(99, Math.floor(((off + part.length) / body.length) * 100)));
-    }
-    // the stub's decrypt returns nothing for an empty plaintext, so END carries one dummy byte
-    const end = () => call(CMD.stubEnd, CMD.stubEndRep, new Uint8Array([0]));
+    const end = await this.writeSlot(pkg.name, slot, body, state.stub.model, onProgress);
 
     if (slot === WASM_SLOT) {
       // END says only that the stub kept the package: figOS installs it and then says how it went
@@ -1179,6 +1140,80 @@ export class Watch {
     onProgress(100);
     this.status("connected");
     return { name: pkg.name, slot };
+  }
+
+  // BEGIN (slot, size, CRC of the whole body), DATA in 128-byte pieces at the offset the stub has
+  // written so far; returns END, which the caller sends (figOS reads its outcome around it).
+  private async writeSlot(
+    name: string,
+    slot: number,
+    body: Uint8Array,
+    model: number,
+    onProgress: (pct: number) => void,
+  ) {
+    const call = async (req: number, rep: number, payload: Uint8Array) => {
+      await this.send(req, payload);
+      const r = await this.waitFor(rep, 8000);
+
+      if (r[0] !== STATUS_OK) {
+        const why = STATUS_NAMES[r[0]] ?? `status ${r[0]}`;
+
+        throw new Error(
+          r[0] === 5
+            ? `${name} is running on the watch — leave it and try again`
+            : `the watch refused ${cmdName(req)}: ${why}`,
+        );
+      }
+      return r;
+    };
+    const head = new Uint8Array(9),
+      hv = new DataView(head.buffer);
+
+    const dataCmds =
+      model === MODEL_WP3
+        ? ([CMD.stubDataWp3, CMD.stubDataWp3Rep] as const)
+        : ([CMD.stubData, CMD.stubDataRep] as const);
+
+    head[0] = slot;
+    hv.setUint32(1, body.length, true);
+    hv.setUint32(5, crc32(body), true);
+    this.status(`installing ${name}…`);
+    await call(CMD.stubBegin, CMD.stubBeginRep, head);
+    for (let off = 0; off < body.length; off += MAX_DATA) {
+      const part = body.subarray(off, off + MAX_DATA);
+      const req = new Uint8Array(4 + part.length);
+
+      new DataView(req.buffer).setUint32(0, off, true);
+      req.set(part, 4);
+      const r = await call(...dataCmds, req);
+      const written = new DataView(r.buffer, r.byteOffset).getUint32(1, true);
+
+      if (written !== off + part.length)
+        throw new Error(`the watch has ${written} bytes, expected ${off + part.length}`);
+      onProgress(Math.min(99, Math.floor(((off + part.length) / body.length) * 100)));
+    }
+    // the stub's decrypt returns nothing for an empty plaintext, so END carries one dummy byte
+    return () => call(CMD.stubEnd, CMD.stubEndRep, new Uint8Array([0]));
+  }
+
+  // An emoji pack (wp2.ts checkEmojiPack) into EMOJI_SLOT: the stub checks it again at END and
+  // keeps it as M.new, which the watch takes at its next start — the font opens once, at boot.
+  // Writes only the App Loader's files, like installPackage. `state` is a fresh readWp2.
+  async installEmoji(
+    data: Uint8Array,
+    state: Wp2State,
+    name: string,
+    minStub: number,
+    onProgress: (pct: number) => void = () => {},
+  ) {
+    const count = checkEmojiPack(data, state, minStub);
+
+    dbg("emoji", name, count, "glyphs");
+    await (
+      await this.writeSlot(name, EMOJI_SLOT, data, state.stub.model, onProgress)
+    )();
+    onProgress(100);
+    this.status("connected");
   }
 
   // ---- figOS's console over the stub's channel (figos.ts) ----

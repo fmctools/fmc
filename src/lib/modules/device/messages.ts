@@ -137,6 +137,10 @@ const en = {
     "it's a figOS app, and the watch doesn't run the figOS firmware":
       "it's a figOS app, and the watch doesn't run the figOS firmware",
     "a figOS app has no relocations or trailer": "a figOS app has no relocations or trailer",
+    "emoji packs are for the Watch Pro 2 only": "emoji packs are for the Watch Pro 2 only",
+    "the watch's App Loader is too old for this emoji pack":
+      "the watch's App Loader is too old for this emoji pack",
+    "not an emoji pack": "not an emoji pack",
   } as Record<string, string>,
 };
 
@@ -264,6 +268,10 @@ export const bt = dict(en, {
         "это приложение для figOS, а на часах нет прошивки figOS",
       "a figOS app has no relocations or trailer":
         "у приложения figOS не бывает таблицы релокаций и хвоста",
+      "emoji packs are for the Watch Pro 2 only": "эмодзи-паки только для Watch Pro 2",
+      "the watch's App Loader is too old for this emoji pack":
+        "App Loader на часах слишком старый для этого эмодзи-пака",
+      "not an emoji pack": "это не эмодзи-пак",
     },
   },
   uk: {
@@ -389,6 +397,10 @@ export const bt = dict(en, {
         "це застосунок для figOS, а на годиннику немає прошивки figOS",
       "a figOS app has no relocations or trailer":
         "у застосунку figOS не буває таблиці релокацій і хвоста",
+      "emoji packs are for the Watch Pro 2 only": "емодзі-паки лише для Watch Pro 2",
+      "the watch's App Loader is too old for this emoji pack":
+        "App Loader на годиннику застарий для цього емодзі-пака",
+      "not an emoji pack": "це не емодзі-пак",
     },
   },
   es: {
@@ -515,6 +527,10 @@ export const bt = dict(en, {
         "es una app de figOS y el reloj no tiene el firmware figOS",
       "a figOS app has no relocations or trailer":
         "una app de figOS no lleva reubicaciones ni bloque final",
+      "emoji packs are for the Watch Pro 2 only": "los packs de emoji son solo para el Watch Pro 2",
+      "the watch's App Loader is too old for this emoji pack":
+        "el App Loader del reloj es demasiado antiguo para este pack de emoji",
+      "not an emoji pack": "no es un pack de emoji",
     },
   },
   hi: {
@@ -636,6 +652,10 @@ export const bt = dict(en, {
       "it's a figOS app, and the watch doesn't run the figOS firmware":
         "यह figOS ऐप है, और घड़ी पर figOS फ़र्मवेयर नहीं है",
       "a figOS app has no relocations or trailer": "figOS ऐप में रिलोकेशन या ट्रेलर नहीं होते",
+      "emoji packs are for the Watch Pro 2 only": "इमोजी पैक सिर्फ़ Watch Pro 2 के लिए हैं",
+      "the watch's App Loader is too old for this emoji pack":
+        "घड़ी का App Loader इस इमोजी पैक के लिए पुराना है",
+      "not an emoji pack": "यह इमोजी पैक नहीं है",
     },
   },
 });
