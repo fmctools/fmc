@@ -47,6 +47,7 @@ export const t = dict(
       "communication-assistants": "Communication & Assistants",
       "productivity-utilities": "Productivity & Utilities",
       games: "Games",
+      "watch-faces": "Watch Faces",
     },
     companions: {
       standalone: "Standalone",
@@ -233,6 +234,7 @@ export const t = dict(
         "communication-assistants": "Общение и ассистенты",
         "productivity-utilities": "Продуктивность и утилиты",
         games: "Игры",
+        "watch-faces": "Циферблаты",
       },
       companions: {
         standalone: "Автономное",
@@ -415,6 +417,7 @@ export const t = dict(
         "communication-assistants": "Спілкування й асистенти",
         "productivity-utilities": "Продуктивність і утиліти",
         games: "Ігри",
+        "watch-faces": "Циферблати",
       },
       companions: {
         standalone: "Автономний",
@@ -596,6 +599,7 @@ export const t = dict(
         "communication-assistants": "Comunicación y asistentes",
         "productivity-utilities": "Productividad y utilidades",
         games: "Juegos",
+        "watch-faces": "Esferas",
       },
       companions: {
         standalone: "Autónoma",
@@ -776,6 +780,7 @@ export const t = dict(
         "communication-assistants": "संवाद और सहायक",
         "productivity-utilities": "प्रोडक्टिविटी और उपयोगिताएं",
         games: "गेम्स",
+        "watch-faces": "वॉच फ़ेस",
       },
       companions: {
         standalone: "स्टैंडअलोन",
