@@ -5,6 +5,7 @@
 // is already here it shows that copy first and the fetch only refreshes it.
 import { combine, createEvent, createStore, sample, type Effect, type StoreValue } from "effector";
 import {
+  EMOJI_STUB,
   isFigos,
   KIND_WASM,
   samePackage,
@@ -16,7 +17,7 @@ import type { RecordModel } from "pocketbase";
 import { bleModel } from "$lib/modules/device/model";
 import { flashable, isLoader, recordDevice } from "../lib/firmware";
 import { watchDevice } from "$lib/modules/device/lib/ota-image";
-import { DEVICES, matchesDevice } from "$lib/modules/market/lib/devices";
+import { DEFAULT_DEVICE, DEVICES, matchesDevice } from "$lib/modules/market/lib/devices";
 import * as storeApi from "./store.api";
 import { t } from "../i18n";
 import { $appsView, selectApps, type WatchShelf } from "./apps-view.model";
@@ -28,7 +29,7 @@ type StoreDict = StoreValue<typeof t>;
 const fetchErrText = (dict: StoreDict, e: Error) =>
   e instanceof storeApi.FetchError ? dict.downloadFailed(e.status) : e.message;
 
-export { appDownloadUrl, firmwareDownloadUrl } from "./store.api";
+export { appDownloadUrl, emojiFileUrl, firmwareDownloadUrl } from "./store.api";
 
 export const $storeErr = createStore("");
 
@@ -414,5 +415,73 @@ sample({
 // a result belongs to the page it happened on
 sample({
   clock: [appRequested, firmwareRequested],
+  target: bleModel.installReset,
+});
+
+// ---- emoji packs: a shelf, and installing one over the same channel as an app ----
+const emoji = shelf(storeApi.loadEmojiPacksFx, storeApi.loadEmojiPackFx);
+
+export const $emojiPacks = emoji.$list;
+export const $emojiPack = emoji.$one;
+export const $emojiPacksLoading = storeApi.loadEmojiPacksFx.pending;
+export const $emojiPackLoading = storeApi.loadEmojiPackFx.pending;
+export const emojiPacksRequested = emoji.listRequested;
+export const emojiPackRequested = emoji.oneRequested;
+export const $emojiFetching = storeApi.fetchEmojiPackFx.pending;
+
+/** The lowest App Loader stub the page's pack installs on: the record's, never below 15. */
+export const $emojiMinStub = emoji.$one.map((rec) => Math.max(EMOJI_STUB, Number(rec?.stub) || 0));
+
+/**
+ * Why the connected watch can't take the page's pack, or false: not a Watch Pro 2 (`model` — the
+ * Watch 3 Pro stub refuses the slot), figOS (`model` too), stock firmware (`stock`), or an App Loader
+ * stub older than the pack needs (`stub`). Install is off; checkEmojiPack checks again.
+ */
+export const $emojiWrongWatch = combine(
+  bleModel.$bleInfo,
+  bleModel.$wp2,
+  $emojiMinStub,
+  (info, wp2, min): false | "model" | "stock" | "stub" => {
+    if (!info) return false;
+    if (watchDevice(info.name) !== DEFAULT_DEVICE || isFigos(wp2)) return "model";
+    if (wp2 === "stock") return "stock";
+    return wp2 && wp2.stub.version < min ? "stub" : false;
+  },
+);
+
+export const emojiInstallRequested = createEvent();
+
+sample({
+  clock: emojiPackRequested,
+  source: { info: bleModel.$bleInfo, wp2: bleModel.$wp2 },
+  filter: ({ info, wp2 }) => Boolean(info) && !wp2,
+  target: bleModel.wp2Requested,
+});
+sample({
+  clock: emojiInstallRequested,
+  source: { rec: emoji.$one, wrong: $emojiWrongWatch, info: bleModel.$bleInfo },
+  filter: ({ rec, wrong, info }) => Boolean(rec?.file) && Boolean(info) && !wrong,
+  fn: ({ rec }) => rec!,
+  target: storeApi.fetchEmojiPackFx,
+});
+sample({
+  clock: storeApi.fetchEmojiPackFx.done,
+  source: $emojiMinStub,
+  fn: (stub, { params, result }) => ({ data: result, name: String(params.name), stub }),
+  target: bleModel.emojiInstallRequested,
+});
+sample({
+  clock: storeApi.fetchEmojiPackFx.failData,
+  source: t,
+  fn: fetchErrText,
+  target: $imageErr,
+});
+sample({
+  clock: [emojiInstallRequested, emojiPackRequested],
+  fn: () => "",
+  target: $imageErr,
+});
+sample({
+  clock: emojiPackRequested,
   target: bleModel.installReset,
 });

@@ -192,6 +192,24 @@ export const t = dict(
       "The APK is signed and built by CI from every Android change; GitHub lists every build on the releases page.",
     sourceOnGithub: "Source on GitHub",
     privacy: "Privacy policy",
+    // emoji shelf + pack page
+    emojiTitle: "Emoji packs for the CMF Watch Pro 2 — FMC",
+    emojiNoteTitle: "Colour emoji in your notifications",
+    emojiNoteDesc:
+      "A pack replaces the watch's stock 52 emoji. Watch Pro 2 with the App Loader firmware; it shows from the next restart.",
+    noEmoji: "No emoji packs yet.",
+    emojiPackTitle: (name?: string) => `${name ?? "Emoji pack"} — emoji for the CMF Watch Pro 2`,
+    emojiNotFound: "Emoji pack not found.",
+    emojiCount: "Emoji",
+    size: "Size",
+    licence: "Licence",
+    emojiWrongModel: (name: string) =>
+      `“${name}” can't take an emoji pack: packs install on a CMF Watch Pro 2 with the App Loader firmware.`,
+    emojiNeedsStub: (stub: number) => `This pack needs App Loader stub ${stub} or newer.`,
+    emojiUpdateLink: "Update the firmware",
+    emojiInstalled: "The pack is on the watch. It shows from the next restart.",
+    emojiSlow: "Over Bluetooth a large pack takes several minutes — keep this page open.",
+    emojiCli: "From a computer, with",
   },
   {
     ru: {
@@ -376,6 +394,23 @@ export const t = dict(
         "APK подписывается и собирается в CI при каждом изменении Android-версии; все сборки — на странице релизов GitHub.",
       sourceOnGithub: "Исходники на GitHub",
       privacy: "Политика конфиденциальности",
+      emojiTitle: "Эмодзи-паки для CMF Watch Pro 2 — FMC",
+      emojiNoteTitle: "Цветные эмодзи в уведомлениях",
+      emojiNoteDesc:
+        "Пак заменяет 52 стоковых эмодзи часов. Watch Pro 2 с прошивкой App Loader; появится после следующей перезагрузки.",
+      noEmoji: "Эмодзи-паков пока нет.",
+      emojiPackTitle: (name) => `${name ?? "Эмодзи-пак"} — эмодзи для CMF Watch Pro 2`,
+      emojiNotFound: "Эмодзи-пак не найден.",
+      emojiCount: "Эмодзи",
+      size: "Размер",
+      licence: "Лицензия",
+      emojiWrongModel: (name) =>
+        `«${name}» не примет эмодзи-пак: паки ставятся на CMF Watch Pro 2 с прошивкой App Loader.`,
+      emojiNeedsStub: (stub) => `Этому паку нужен stub App Loader ${stub} или новее.`,
+      emojiUpdateLink: "Обновить прошивку",
+      emojiInstalled: "Пак на часах. Он появится после следующей перезагрузки.",
+      emojiSlow: "По Bluetooth большой пак ставится несколько минут — не закрывайте страницу.",
+      emojiCli: "С компьютера — утилитой",
     },
     uk: {
       download: "Завантажити",
@@ -559,6 +594,24 @@ export const t = dict(
         "APK підписується і збирається в CI після кожної зміни Android-версії; усі збірки — на сторінці релізів GitHub.",
       sourceOnGithub: "Код на GitHub",
       privacy: "Політика конфіденційності",
+      emojiTitle: "Емодзі-паки для CMF Watch Pro 2 — FMC",
+      emojiNoteTitle: "Кольорові емодзі в сповіщеннях",
+      emojiNoteDesc:
+        "Пак замінює 52 стокові емодзі годинника. Watch Pro 2 з прошивкою App Loader; з'явиться після наступного перезапуску.",
+      noEmoji: "Емодзі-паків поки немає.",
+      emojiPackTitle: (name) => `${name ?? "Емодзі-пак"} — емодзі для CMF Watch Pro 2`,
+      emojiNotFound: "Емодзі-пак не знайдено.",
+      emojiCount: "Емодзі",
+      size: "Розмір",
+      licence: "Ліцензія",
+      emojiWrongModel: (name) =>
+        `«${name}» не прийме емодзі-пак: паки встановлюються на CMF Watch Pro 2 з прошивкою App Loader.`,
+      emojiNeedsStub: (stub) => `Цьому паку потрібен stub App Loader ${stub} або новіший.`,
+      emojiUpdateLink: "Оновити прошивку",
+      emojiInstalled: "Пак на годиннику. Він з'явиться після наступного перезапуску.",
+      emojiSlow:
+        "Через Bluetooth великий пак встановлюється кілька хвилин — не закривайте сторінку.",
+      emojiCli: "З комп'ютера — утилітою",
     },
     es: {
       download: "Descargar",
@@ -740,6 +793,24 @@ export const t = dict(
         "El APK lo firma y compila CI con cada cambio de Android; GitHub muestra todas las compilaciones en la página de releases.",
       sourceOnGithub: "Código en GitHub",
       privacy: "Política de privacidad",
+      emojiTitle: "Packs de emoji para el CMF Watch Pro 2 — FMC",
+      emojiNoteTitle: "Emoji en color en tus notificaciones",
+      emojiNoteDesc:
+        "Un pack sustituye los 52 emoji de serie del reloj. Watch Pro 2 con el firmware App Loader; se ve tras el próximo reinicio.",
+      noEmoji: "Aún no hay packs de emoji.",
+      emojiPackTitle: (name) => `${name ?? "Pack de emoji"} — emoji para el CMF Watch Pro 2`,
+      emojiNotFound: "Pack de emoji no encontrado.",
+      emojiCount: "Emoji",
+      size: "Tamaño",
+      licence: "Licencia",
+      emojiWrongModel: (name) =>
+        `«${name}» no admite un pack de emoji: se instalan en un CMF Watch Pro 2 con el firmware App Loader.`,
+      emojiNeedsStub: (stub) =>
+        `Este pack necesita el stub ${stub} del App Loader o uno más nuevo.`,
+      emojiUpdateLink: "Actualizar el firmware",
+      emojiInstalled: "El pack está en el reloj. Se verá tras el próximo reinicio.",
+      emojiSlow: "Por Bluetooth un pack grande tarda varios minutos: no cierres esta página.",
+      emojiCli: "Desde un ordenador, con la herramienta",
     },
     hi: {
       download: "डाउनलोड",
@@ -919,6 +990,23 @@ export const t = dict(
         "APK हर Android बदलाव पर CI से बनता और साइन होता है; GitHub के releases पेज पर हर बिल्ड है।",
       sourceOnGithub: "GitHub पर सोर्स",
       privacy: "प्राइवेसी पॉलिसी",
+      emojiTitle: "CMF Watch Pro 2 के लिए इमोजी पैक — FMC",
+      emojiNoteTitle: "नोटिफ़िकेशन में रंगीन इमोजी",
+      emojiNoteDesc:
+        "पैक घड़ी के 52 स्टॉक इमोजी की जगह लेता है। App Loader फ़र्मवेयर वाली Watch Pro 2; अगले रीस्टार्ट से दिखेगा।",
+      noEmoji: "अभी कोई इमोजी पैक नहीं है।",
+      emojiPackTitle: (name) => `${name ?? "इमोजी पैक"} — CMF Watch Pro 2 के लिए इमोजी`,
+      emojiNotFound: "इमोजी पैक नहीं मिला।",
+      emojiCount: "इमोजी",
+      size: "साइज़",
+      licence: "लाइसेंस",
+      emojiWrongModel: (name) =>
+        `“${name}” पर इमोजी पैक नहीं लग सकता: पैक App Loader फ़र्मवेयर वाली CMF Watch Pro 2 पर ही लगते हैं।`,
+      emojiNeedsStub: (stub) => `इस पैक के लिए App Loader stub ${stub} या नया चाहिए।`,
+      emojiUpdateLink: "फ़र्मवेयर अपडेट करें",
+      emojiInstalled: "पैक घड़ी पर है। यह अगले रीस्टार्ट से दिखेगा।",
+      emojiSlow: "Bluetooth पर बड़ा पैक कई मिनट लेता है — यह पेज खुला रखें।",
+      emojiCli: "कंप्यूटर से,",
     },
   },
 );
