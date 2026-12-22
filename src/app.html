@@ -23,6 +23,9 @@
     />
     <link rel="apple-touch-icon" href="%sveltekit.assets%/icons/apple-touch-icon.png" />
     <link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
+    <!-- FMC Companion signs in to services as the client https://fmc.tools/ and takes the answer at fmc://auth.
+         Home Assistant looks for this tag in the page's first 10 KB before it allows that address. -->
+    <link rel="redirect_uri" href="fmc://auth" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
