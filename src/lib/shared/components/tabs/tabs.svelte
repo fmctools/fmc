@@ -241,10 +241,6 @@
         flex: 1;
         min-width: 0;
       }
-      /* a glyph doesn't need an even share: it hugs itself and leaves the room to the labels */
-      .tab.icon-only {
-        flex: none;
-      }
     }
   }
   .tab {
@@ -324,9 +320,5 @@
   .full .lit .tab {
     flex: 1;
     min-width: 0;
-
-    &.icon-only {
-      flex: none;
-    }
   }
 </style>

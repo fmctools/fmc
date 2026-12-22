@@ -220,7 +220,6 @@ const urls = [
   { loc: `${SITE}/`, lastmod: newest && day(newest) },
   { loc: `${SITE}/apps` },
   { loc: `${SITE}/firmware` },
-  { loc: `${SITE}/emoji` },
   { loc: `${SITE}/community` },
   { loc: `${SITE}/editor` },
   { loc: `${SITE}/help` },

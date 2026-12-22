@@ -263,62 +263,11 @@ const installPackageFx = attach({
     return { name, state: (await watch.readWp2()) ?? ("stock" as const) };
   },
 });
-// An emoji pack goes over the same channel into its own slot, and shares the progress and error
-// above; the watch shows it from its next start, so it reports only that it's in.
-export interface EmojiInstall {
-  data: Uint8Array;
-  name: string;
-  /** The record's `stub`: the lowest App Loader stub this pack installs on. */
-  stub: number;
-}
-export const emojiInstallRequested = createEvent<EmojiInstall>();
-export const $emojiInstalled = createStore(false);
-const installEmojiFx = attach({
-  source: t,
-  effect: async (t, { data, name, stub }: EmojiInstall) => {
-    if (!watch) throw new Error(t.connectFirstErr);
-    const state = await watch.readWp2();
-
-    if (!state) throw new Error(t.stockFirmwareErr);
-    await watch.installEmoji(data, state, name, stub, installProgressed);
-  },
-});
-export const $installing = combine(
-  installPackageFx.pending,
-  installEmojiFx.pending,
-  (a, b) => a || b,
-);
-
-sample({
-  clock: emojiInstallRequested,
-  source: $installing,
-  filter: (busy) => !busy,
-  fn: (_, job) => job,
-  target: installEmojiFx,
-});
-sample({
-  clock: installEmojiFx.done,
-  fn: () => true,
-  target: $emojiInstalled,
-});
-sample({
-  clock: installEmojiFx.failData,
-  source: bt,
-  fn: (w, e) => bleText(w, e.message),
-  target: $installError,
-});
-reset({
-  clock: [installEmojiFx.finally],
-  target: $installProgress,
-});
-reset({
-  clock: [emojiInstallRequested, installReset, disconnected],
-  target: [$emojiInstalled, $installError],
-});
+export const $installing = installPackageFx.pending;
 
 sample({
   clock: packageInstallRequested,
-  source: $installing,
+  source: installPackageFx.pending,
   filter: (busy) => !busy,
   fn: (_, data) => data,
   target: installPackageFx,
