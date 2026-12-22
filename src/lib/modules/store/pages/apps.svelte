@@ -48,10 +48,19 @@
       options: [
         { value: "", label: $filtersText.allDevices },
         ...DEVICES.filter((d) => d.value === "watch_pro_2" || d.value === "watch_3_pro"),
-        // a Watch Pro 2 running the figOS firmware: its own apps, and no others
-        { value: FIGOS_DEVICE, label: "figOS" },
       ],
       pick: (device: string) => appsViewPatched({ device }),
+    },
+    {
+      id: "os",
+      name: $filtersText.os,
+      value: $appsView.os,
+      // a Watch Pro 2 running the figOS firmware: its own apps, and no others
+      options: [
+        { value: "", label: $filtersText.stockOs },
+        { value: FIGOS_DEVICE, label: "figOS" },
+      ],
+      pick: (os: string) => appsViewPatched({ os }),
     },
     {
       id: "category",
@@ -92,6 +101,7 @@
   const current = $derived(filters.find((filter) => filter.id === pane));
   const filtered = $derived(
     $appsView.device !== "" ||
+      $appsView.os !== "" ||
       $appsView.category !== "" ||
       $appsView.companion !== "" ||
       $appsView.sort !== "new",
@@ -99,6 +109,7 @@
   const narrowed = $derived(
     Boolean($appsView.query.trim()) ||
       $appsView.device !== "" ||
+      $appsView.os !== "" ||
       $appsView.category !== "" ||
       $appsView.companion !== "",
   );
@@ -261,7 +272,7 @@
                 type="button"
                 class="reset"
                 onclick={() =>
-                  appsViewPatched({ query: "", device: "", category: "", companion: "" })}
+                  appsViewPatched({ query: "", device: "", os: "", category: "", companion: "" })}
                 >{$t.clearFilters}</button
               >
             {/if}

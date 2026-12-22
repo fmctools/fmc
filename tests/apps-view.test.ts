@@ -44,17 +44,17 @@ describe("Apps catalog browsing", () => {
   });
   test("a figOS watch sees figOS apps only, any other watch none of them", () => {
     const shelf = [...apps, { id: "f", name: "Tally", device: "figos", created: "2026-12-10" }];
-    const pick = (watch: "figos" | "other" | null, device = "") =>
-      selectApps(shelf, { ...defaultAppsView, device }, watch).map((app) => app.id);
+    const pick = (watch: "figos" | "other" | null, patch: Partial<typeof defaultAppsView> = {}) =>
+      selectApps(shelf, { ...defaultAppsView, ...patch }, watch).map((app) => app.id);
 
     expect(pick("figos")).toEqual(["f"]);
     // the device filter doesn't reach past what the watch takes
-    expect(pick("figos", "watch_pro_2")).toEqual(["f"]);
+    expect(pick("figos", { device: "watch_pro_2" })).toEqual(["f"]);
     expect(pick("other")).toEqual(["b", "a", "c"]);
-    expect(pick("other", "figos")).toEqual([]);
+    expect(pick("other", { os: "figos" })).toEqual([]);
     // no watch: figOS apps under their own filter only
     expect(pick(null)).toEqual(["b", "a", "c"]);
-    expect(pick(null, "figos")).toEqual(["f"]);
+    expect(pick(null, { os: "figos" })).toEqual(["f"]);
   });
   test("orders newest, downloads and names, including missing download counts", () => {
     expect(ids()).toEqual(["b", "a", "c"]);
@@ -127,6 +127,7 @@ describe("Apps catalog browsing", () => {
       query: "sky",
       sort: "name",
       device: "watch_pro_2",
+      os: "",
       category: "",
       companion: "",
       scrollTop: 600,
