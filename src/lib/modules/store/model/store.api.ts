@@ -127,22 +127,3 @@ export const fetchAppHeadersFx = createEffect(async (apps: RecordModel[]) => {
   );
   return out;
 });
-
-// ---- emoji packs (fmc_pocketbase `emoji_packs`, public where published) ----
-export const loadEmojiPacksFx = createEffect(() =>
-  pb.collection("emoji_packs").getFullList({ sort: "-created,name" }),
-);
-export const loadEmojiPackFx = createEffect((id: string) =>
-  pb.collection("emoji_packs").getOne(id),
-);
-// ponytail: the plain file URL — packs have no counting download hook like apps; add one to
-// fmc_pocketbase and switch here if the shelf needs a download count
-export const emojiFileUrl = (rec: RecordModel, download = false) =>
-  download ? pb.files.getURL(rec, rec.file, { download: true }) : fileUrl(rec, "file");
-// a pack's font, for installing it: up to 3 MiB, so one read
-export const fetchEmojiPackFx = createEffect(async (rec: RecordModel) => {
-  const res = await fetch(emojiFileUrl(rec));
-
-  if (!res.ok) throw new FetchError("pack", res.status);
-  return new Uint8Array(await res.arrayBuffer());
-});
