@@ -13,6 +13,9 @@
   import { WatchfaceList } from "../components/watchface-list";
   import { CreatorShelf } from "../components/creator-shelf";
   import { DEVICES, matchesDevice } from "../lib/devices";
+  import { FIGOS_DEVICE } from "$lib/modules/device/lib/figos";
+  import { storeModel } from "$lib/modules/store/model";
+  import { defaultAppsView, selectApps } from "$lib/modules/store/model/apps-view.model";
   import CompanionPromo from "$lib/modules/store/components/companion-promo.svelte";
   import { t } from "../i18n";
 
@@ -30,6 +33,13 @@
     myLoadRequested,
   } = marketModel;
 
+  const {
+    $apps: apps,
+    $appsLoading: appsLoading,
+    $watchShelf: watchShelf,
+    appsRequested,
+  } = storeModel;
+
   marketLoadRequested();
 
   // one page, two shelves: everyone's published faces, or the signed-in user's own (drafts
@@ -44,6 +54,16 @@
 
   $effect(() => {
     if (mine && uid) myLoadRequested(uid);
+  });
+
+  // figOS takes none of these faces: its own are figOS apps of the Watch Faces category, on the
+  // Apps shelf's record. The filter, or a connected watch that runs figOS, shows those instead
+  const figos = $derived(
+    tab === "all" && ($watchShelf === "figos" || $marketView.os === FIGOS_DEVICE),
+  );
+
+  $effect(() => {
+    if (figos) appsRequested();
   });
 
   const SORT_OPTIONS = $derived([
@@ -91,6 +111,20 @@
       options: DEVICE_OPTIONS,
       pick: (device: string) => marketViewPatched({ device }),
     },
+    ...(tab === "all"
+      ? [
+          {
+            id: "os",
+            name: $t.os,
+            value: figos ? FIGOS_DEVICE : "",
+            options: [
+              { value: "", label: $t.stockOs },
+              { value: FIGOS_DEVICE, label: "figOS" },
+            ],
+            pick: (os: string) => marketViewPatched({ os }),
+          },
+        ]
+      : []),
     {
       id: "sort",
       name: $t.sort,
@@ -105,7 +139,7 @@
 
   // the filter button carries a dot while the shelf isn't the default one
   const filtered = $derived(
-    tab !== "all" || $marketView.device !== "" || $marketView.sort !== "new",
+    tab !== "all" || figos || $marketView.device !== "" || $marketView.sort !== "new",
   );
 
   const viewQuery = $derived($marketView.query.trim().toLowerCase());
@@ -172,6 +206,18 @@
   });
 
   const visible = $derived(shown.slice(0, $marketView.visibleCount));
+  const figosFaces = $derived(
+    selectApps(
+      $apps,
+      {
+        ...defaultAppsView,
+        query: $marketView.query,
+        category: "watch-faces",
+        sort: $marketView.sort === "downloads" ? "downloads" : "new",
+      },
+      "figos",
+    ),
+  );
 </script>
 
 <div class="page">
@@ -236,7 +282,9 @@
     }}
   >
     {#if tab === "all"}<CompanionPromo />{/if}
-    {#if $marketView.sort === "creators"}
+    {#if figos}
+      <WatchfaceList apps items={figosFaces} loading={$appsLoading} empty={$t.emptyFigos} />
+    {:else if $marketView.sort === "creators"}
       <CreatorShelf creators={creatorsShown} loading={mine ? $myLoading : $marketLoading} />
     {:else}
       <WatchfaceList

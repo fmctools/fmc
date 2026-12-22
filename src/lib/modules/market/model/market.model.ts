@@ -117,6 +117,8 @@ interface MarketView {
   query: string;
   sort: string;
   device: string;
+  /** "" is the stock firmware; `figos` shows the figOS apps that draw the face */
+  os: string;
 }
 
 export const $marketView = createStore<MarketView>({
@@ -126,6 +128,7 @@ export const $marketView = createStore<MarketView>({
   query: "",
   sort: "new",
   device: "",
+  os: "",
 });
 
 export const $myItems = createStore<RecordModel[]>([]);
@@ -151,6 +154,7 @@ sample({
       next.query !== view.query ||
       next.sort !== view.sort ||
       next.device !== view.device ||
+      next.os !== view.os ||
       next.shelf !== view.shelf
     ) {
       next.visibleCount = 60;

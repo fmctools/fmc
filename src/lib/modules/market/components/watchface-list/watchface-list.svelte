@@ -12,6 +12,8 @@
     empty?: string;
     showAuthor?: boolean;
     manage?: boolean;
+    /** The items are store apps (figOS's faces), not watchfaces */
+    apps?: boolean;
     onMore?: () => void;
   }
 
@@ -21,6 +23,7 @@
     empty,
     showAuthor = true,
     manage = false,
+    apps = false,
     onMore,
   }: Props = $props();
 
@@ -67,10 +70,11 @@
         {wf}
         {showAuthor}
         {manage}
+        app={apps}
         likeCount={likeCount(wf.id)}
         liked={liked(wf.id)}
         canLike={!!$user}
-        canRemove={manage || $user?.id === wf.owner}
+        canRemove={manage || (!apps && $user?.id === wf.owner)}
         onLike={() => $user && likeToggleRequested({ wf, userId: $user.id })}
         onRemove={() => remove(wf)}
         onEdit={() => editRequested(wf)}

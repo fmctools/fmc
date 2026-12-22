@@ -6,6 +6,8 @@ export interface AppsView {
   query: string;
   sort: AppSort;
   device: string;
+  /** "" is the stock firmware (and the patched one); `figos` shows figOS apps, and nothing else */
+  os: string;
   /** "" is every category; otherwise one of APP_CATEGORIES */
   category: AppCategory | "";
   /** "" is any companion kind; otherwise one of APP_COMPANIONS */
@@ -16,6 +18,7 @@ export const defaultAppsView: AppsView = {
   query: "",
   sort: "new",
   device: "",
+  os: "",
   category: "",
   companion: "",
   scrollTop: 0,
@@ -31,6 +34,7 @@ export const $appsView = createStore<AppsView>(defaultAppsView).on(
       next.query !== view.query ||
       next.sort !== view.sort ||
       next.device !== view.device ||
+      next.os !== view.os ||
       next.category !== view.category ||
       next.companion !== view.companion
     ) {
@@ -58,14 +62,14 @@ const FIGOS = "figos";
 
 /**
  * The listings to show. `watch` is what the connected watch takes; with none (null) figOS apps show
- * only under the `figos` device filter, which then shows nothing else.
+ * only under the `figos` OS filter, which then shows nothing else.
  */
 export function selectApps<T extends AppListing>(
   apps: readonly T[],
   view: AppsView,
   watch: WatchShelf | null = null,
 ): T[] {
-  const figosShelf = watch === "figos" || (watch === null && view.device === FIGOS);
+  const figosShelf = watch === "figos" || (watch === null && view.os === FIGOS);
   const terms = view.query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
 
   return apps
@@ -79,7 +83,7 @@ export function selectApps<T extends AppListing>(
       // unlike a face, where unset means the Watch Pro 2 (matchesDevice)
       if ((app.device === FIGOS) !== figosShelf) return false;
       // the figOS filter on a watch that doesn't run figOS: nothing for it
-      if (!figosShelf && view.device === FIGOS) return false;
+      if (!figosShelf && view.os === FIGOS) return false;
       if (!figosShelf && view.device && app.device && app.device !== view.device) return false;
       if (!terms.every((term) => text.includes(term))) return false;
 

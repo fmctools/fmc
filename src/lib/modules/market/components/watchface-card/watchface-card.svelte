@@ -17,6 +17,8 @@
     canRemove?: boolean;
     showAuthor?: boolean;
     manage?: boolean;
+    /** `wf` is a store app that draws the face (figOS), not a watchface: its page, no likes */
+    app?: boolean;
     onLike?: () => void;
     onRemove?: () => void;
     onEdit?: () => void;
@@ -31,6 +33,7 @@
     canRemove = false,
     showAuthor = true,
     manage = false,
+    app = false,
     onLike,
     onRemove,
     onEdit,
@@ -47,9 +50,15 @@
   const avatar = $derived(wf.expand?.owner ? fileUrl(wf.expand?.owner, "avatar") : undefined);
 
   // "" for a face that doesn't claim a device — most of the marketplace predates the field
-  const device = $derived(deviceLabel(wf.device));
+  const device = $derived(app ? "figOS" : deviceLabel(wf.device));
 
-  const href = $derived(`/market/${wf.id}`);
+  const href = $derived(app ? `/apps/${wf.id}` : `/market/${wf.id}`);
+
+  const preview = $derived(
+    app && wf.screenshots?.length
+      ? fileUrl({ ...wf, shot: wf.screenshots[0] }, "shot")
+      : fileUrl(wf, app ? "icon" : "preview"),
+  );
 </script>
 
 <!-- The dial first, then what it is: a card is a picture of a watch with a caption, so two of
@@ -58,7 +67,7 @@
 <article class="card">
   <a class="open-link" {href} aria-label={$t.open(wf.name)}></a>
   <div class="preview">
-    <img src={fileUrl(wf, "preview")} alt={wf.name} loading="lazy" />
+    <img src={preview} alt={wf.name} loading="lazy" />
     {#if wf.animated}
       <!-- above the card's link so its tooltip shows on hover, and a link to the same face so a
            click on it still opens the face; out of the tab order, the card's link is the stop -->
@@ -73,6 +82,8 @@
       <Avatar name={authorName} src={avatar} />
       <span>{authorName}</span>
     </a>
+  {:else if app && wf.author}
+    <span class="author type-small"><span>{wf.author}</span></span>
   {/if}
   <div class="footer">
     <div class="stats">
@@ -80,22 +91,24 @@
         <Icon name="download" size={18} />
         {compact(wf.downloads)}
       </span>
-      <button
-        class="stat like type-caption"
-        title={$t.like}
-        aria-label={$t.like}
-        aria-pressed={liked}
-        disabled={!canLike}
-        onclick={stop(onLike)}
-      >
-        <Icon
-          name="favorite"
-          size={18}
-          color={liked ? "var(--color-error)" : undefined}
-          fill={liked}
-        />
-        {compact(likeCount)}
-      </button>
+      {#if !app}
+        <button
+          class="stat like type-caption"
+          title={$t.like}
+          aria-label={$t.like}
+          aria-pressed={liked}
+          disabled={!canLike}
+          onclick={stop(onLike)}
+        >
+          <Icon
+            name="favorite"
+            size={18}
+            color={liked ? "var(--color-error)" : undefined}
+            fill={liked}
+          />
+          {compact(likeCount)}
+        </button>
+      {/if}
     </div>
     {#if manage}
       <Badge>{wf.published ? $t.published : $t.draft}</Badge>
