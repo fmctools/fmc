@@ -94,6 +94,17 @@ describe("Apps catalog browsing", () => {
     expect(pick({ companion: "standalone" })).toEqual(["a"]);
     expect(pick({ category: "games", companion: "companion-needed" })).toEqual([]);
   });
+  test("turning the crown doesn't make an app navigation", () => {
+    const category = (summary: string, slug = "made-up") =>
+      resolveCatalog({ slug, summary }).category;
+
+    expect(category("Turn the crown to set the timer")).toBe("productivity-utilities");
+    expect(category("Turn-by-turn directions from your phone")).toBe("navigation-transit");
+    expect(category("Turn the crown to flip through the chords, then play", "guitar-chords")).toBe(
+      "media-audio",
+    );
+  });
+
   test("links a needed companion to its home, from the table or the author's line", () => {
     // the curated table knows where Metrolist's phone half lives
     expect(resolveCatalog({ name: "Metrolist" }).companionUrl).toBe(
