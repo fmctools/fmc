@@ -99,6 +99,7 @@ export const CMD = {
   wfChunkWrite: C(0xffff, 0x9064), // plaintext
   wfFinishAck1: C(0xffff, 0xa065),
   wfFinishAck2: C(0xffff, 0x9065),
+  wfList: C(0xffff, 0x9055), // 00 asks for wfInstalled; 01 … replaces the list — never sent from here
   wfInstalled: C(0xffff, 0xa055),
   // firmware update (stock CMF OTA; cmf-watch-utils ota_client.py). Which characteristic each
   // goes to matters as much as the bytes — see Watch.flashFirmware
