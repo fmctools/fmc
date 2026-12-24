@@ -109,6 +109,32 @@ const CATALOG: Record<string, AppCatalogEntry> = {
 
   // Watch faces
   "face-clock": { category: "watch-faces", companion: "standalone" },
+
+  // apps the guess would file elsewhere by the words of their listings
+  workout: { category: "health-fitness", companion: "standalone" },
+  reps: { category: "health-fitness", companion: "standalone" },
+  "gym-log": { category: "health-fitness", companion: "standalone" },
+  "race-pace": { category: "health-fitness", companion: "standalone" },
+  "golf-scorecard": { category: "health-fitness", companion: "standalone" },
+  "tennis-score": { category: "health-fitness", companion: "standalone" },
+  handwash: { category: "health-fitness", companion: "standalone" },
+  "fall-alert": { category: "health-fitness", companion: "fmc-companion" },
+  "baby-log": { category: "health-fitness", companion: "standalone" },
+  nocturne: { category: "media-audio", companion: "companion-needed" },
+  "guitar-chords": { category: "media-audio", companion: "standalone" },
+  ringtone: { category: "media-audio", companion: "fmc-companion" },
+  backtrack: { category: "navigation-transit", companion: "standalone" },
+  "where-i-parked": { category: "navigation-transit", companion: "standalone" },
+  "show-this": { category: "communication-assistants", companion: "standalone" },
+  chess: { category: "games", companion: "standalone" },
+  "cmf-gbc": { category: "games", companion: "standalone" },
+  "cmf-doom": { category: "games", companion: "standalone" },
+  "lights-out": { category: "games", companion: "standalone" },
+  "double-up": { category: "games", companion: "standalone" },
+  "code-breaker": { category: "games", companion: "standalone" },
+  "slumber-cafe": { category: "games", companion: "companion-needed" },
+  tiltmaze: { category: "games", companion: "standalone" },
+  "pebble-carousel": { category: "watch-faces", companion: "standalone" },
 };
 
 /** CATALOG by slug and by display name, both normalized, for matching a record. */
@@ -255,7 +281,8 @@ function guessCompanion(text: string): AppCompanion {
 function guessCategory(text: string): AppCategory {
   if (/\b(game|puzzle|arcade|score|play)\b/i.test(text)) return "games";
   if (/\b(music|song|podcast|player|audio|volume|metronome)\b/i.test(text)) return "media-audio";
-  if (/\b(navigation|route|turn|drive|map|gps|transit)\b/i.test(text)) return "navigation-transit";
+  if (/\b(navigation|route|turn-by-turn|drive|map|gps|transit)\b/i.test(text))
+    return "navigation-transit";
   if (/\b(chat|message|reply|assistant|telegram|whatsapp)\b/i.test(text))
     return "communication-assistants";
   if (/\b(workout|health|fitness|sleep|meditation|speed|trip)\b/i.test(text))
