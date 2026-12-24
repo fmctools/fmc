@@ -11,7 +11,7 @@ import {
 } from "../lib/ble";
 import { checkOtaTarget, watchDevice } from "../lib/ota-image";
 import { isFigos, type Wp2State } from "../lib/wp2";
-import { rememberDial, unclaimDial } from "../lib/catalog-names";
+import { rememberDial } from "../lib/catalog-names";
 import {
   assertFlashable,
   assertWatchCompat,
@@ -83,9 +83,6 @@ export const slotPicked = createEvent<number>();
 export const slotDialogClosed = createEvent();
 export const sizeConfirmed = createEvent();
 export const sizeWarningClosed = createEvent();
-// the user says a dial flashed from here is gone — deleted on the watch or in Nothing X, which
-// FMC never hears about: a055 doesn't list side-loaded dials, so their slot is only a local claim
-export const dialRemoved = createEvent<number>();
 // cross-module signals (market.model bumps the download counter on a successful flash,
 // analytics.model counts both) — exposed as events, not the effects themselves, so other models
 // react without touching connectFx/flashFx. They carry the connected watch because who it was is
@@ -147,18 +144,13 @@ const flashFx = createEffect(async ({ bin: file, preview, key, slot, confirmed }
   const { id, name } = await watch!.uploadWatchface(bin, slot, key);
 
   // the watch will only ever report this dial by its id — this is the one moment the name
-  // and the picture are both in hand. The serial goes with them: a055 won't list this dial on
-  // the next connection, so this record is what keeps its slot counted (see mergeDials)
-  rememberDial(id, name, preview, watch!.serial);
-  // …and only now does the merged dial list know about it, so refresh it
-  watch!.mergeDials();
+  // and the picture are both in hand
+  rememberDial(id, name, preview);
+  // after that, so the new entry shows up with its name
+  await watch?.readDials().catch(() => {});
   return { id, compressed, converted };
 });
 export const $flashing = flashFx.pending;
-const removeDialFx = createEffect((id: number) => {
-  if (watch) watch.forgetDial(id);
-  else unclaimDial(id);
-});
 
 // ---- firmware update ----
 // Only a Watch Pro 2: the protocol and the images are that board's (JX402), and nothing about
@@ -382,10 +374,6 @@ reset({ clock: [connectFx, disconnected], target: $bleInfo });
 sample({
   clock: dialsChanged,
   target: $dials,
-});
-sample({
-  clock: dialRemoved,
-  target: removeDialFx,
 });
 sample({
   clock: slotsChanged,

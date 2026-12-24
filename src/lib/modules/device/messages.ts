@@ -48,15 +48,10 @@ const en = {
   trailerMismatch: "trailer name mismatch — corrupted file?",
   slotsTaken: (n: string) => `all ${n} slots taken`,
   uploadRejected: (d: string) => `watch rejected the upload (${d})`,
-  appendRefused: (d: string) => `append refused (${d})`,
-  overwriteRefused: (d: string) => `overwrite refused (${d})`,
   uploadStalled: "upload stalled",
-  dialNotInstalled: (id: string, d: string) => `dial ${id} not installed (${d})`,
-  notAccepted: (why: string, kb: string) => `watch did not accept the file (${why}; ${kb} KB)`,
-  storedNotActivated: "stored but not activated",
+  notAccepted: (why: string, kb: string) =>
+    `watch did not accept the file (${why}; ${kb} KB) — keep the watch close and flash again`,
   deleteFailed: (d: string) => `dial delete failed (${d})`,
-  refusedReplace: (name: string) =>
-    `the watch refused to replace “${name}” — flash again and pick a different dial to replace`,
   aodNoPreview:
     "the always-on screen has no preview thumbnail, and the watch can crash in a loop on it. Open the face in the editor and flash it from there — the editor puts the thumbnail back.",
   unreadableFace:
@@ -177,15 +172,10 @@ export const bt = dict(en, {
     trailerMismatch: "имя в конце файла не совпадает — файл повреждён?",
     slotsTaken: (n) => `все ${n} слотов заняты`,
     uploadRejected: (d) => `часы отклонили загрузку (${d})`,
-    appendRefused: (d) => `добавление отклонено (${d})`,
-    overwriteRefused: (d) => `замена отклонена (${d})`,
     uploadStalled: "загрузка зависла",
-    dialNotInstalled: (id, d) => `циферблат ${id} не установлен (${d})`,
-    notAccepted: (why, kb) => `часы не приняли файл (${why}; ${kb} КБ)`,
+    notAccepted: (why, kb) =>
+      `часы не приняли файл (${why}; ${kb} КБ) — держите часы рядом и загрузите ещё раз`,
     deleteFailed: (d) => `не удалось удалить циферблат (${d})`,
-    storedNotActivated: "сохранён, но не активирован",
-    refusedReplace: (name) =>
-      `часы отказались заменить «${name}» — загрузите ещё раз и выберите другой циферблат для замены`,
     aodNoPreview:
       "у экрана always-on нет миниатюры, и часы могут на нём зациклиться на перезагрузке. Откройте циферблат в редакторе и загрузите оттуда — редактор вернёт миниатюру.",
     unreadableFace:
@@ -302,15 +292,10 @@ export const bt = dict(en, {
     trailerMismatch: "ім'я в кінці файлу не збігається — файл пошкоджено?",
     slotsTaken: (n) => `усі ${n} слотів зайняті`,
     uploadRejected: (d) => `годинник відхилив завантаження (${d})`,
-    appendRefused: (d) => `додавання відхилено (${d})`,
-    overwriteRefused: (d) => `заміну відхилено (${d})`,
     uploadStalled: "завантаження зависло",
-    dialNotInstalled: (id, d) => `циферблат ${id} не встановлено (${d})`,
-    notAccepted: (why, kb) => `годинник не прийняв файл (${why}; ${kb} КБ)`,
+    notAccepted: (why, kb) =>
+      `годинник не прийняв файл (${why}; ${kb} КБ) — тримайте годинник поруч і завантажте ще раз`,
     deleteFailed: (d) => `не вдалося видалити циферблат (${d})`,
-    storedNotActivated: "збережено, але не активовано",
-    refusedReplace: (name) =>
-      `годинник відмовився замінити «${name}» — завантажте ще раз і виберіть інший циферблат для заміни`,
     aodNoPreview:
       "екран always-on не має мініатюри, і годинник може циклічно перезавантажуватися на ньому. Відкрийте циферблат у редакторі й завантажте звідти — редактор поверне мініатюру.",
     unreadableFace:
@@ -427,15 +412,10 @@ export const bt = dict(en, {
     trailerMismatch: "el nombre al final del archivo no coincide — ¿archivo dañado?",
     slotsTaken: (n) => `los ${n} espacios están ocupados`,
     uploadRejected: (d) => `el reloj rechazó el envío (${d})`,
-    appendRefused: (d) => `se rechazó añadir (${d})`,
-    overwriteRefused: (d) => `se rechazó reemplazar (${d})`,
     uploadStalled: "el envío se detuvo",
-    dialNotInstalled: (id, d) => `la esfera ${id} no está instalada (${d})`,
-    notAccepted: (why, kb) => `el reloj no aceptó el archivo (${why}; ${kb} KB)`,
+    notAccepted: (why, kb) =>
+      `el reloj no aceptó el archivo (${why}; ${kb} KB) — mantén el reloj cerca y vuelve a enviarla`,
     deleteFailed: (d) => `no se pudo borrar la esfera (${d})`,
-    storedNotActivated: "guardado pero no activado",
-    refusedReplace: (name) =>
-      `el reloj se negó a reemplazar «${name}» — vuelve a enviarla y elige otra esfera para reemplazar`,
     aodNoPreview:
       "la pantalla siempre activa no tiene miniatura, y el reloj puede quedarse reiniciándose en bucle con ella. Abre la esfera en el editor y envíala desde allí — el editor repone la miniatura.",
     unreadableFace:
@@ -553,15 +533,10 @@ export const bt = dict(en, {
     trailerMismatch: "फ़ाइल के अंत का नाम मेल नहीं खाता — फ़ाइल खराब है?",
     slotsTaken: (n) => `सभी ${n} स्लॉट भरे हैं`,
     uploadRejected: (d) => `घड़ी ने अपलोड अस्वीकार किया (${d})`,
-    appendRefused: (d) => `जोड़ना अस्वीकार (${d})`,
-    overwriteRefused: (d) => `बदलना अस्वीकार (${d})`,
     uploadStalled: "अपलोड रुक गया",
-    dialNotInstalled: (id, d) => `फ़ेस ${id} इंस्टॉल नहीं है (${d})`,
-    notAccepted: (why, kb) => `घड़ी ने फ़ाइल स्वीकार नहीं की (${why}; ${kb} KB)`,
+    notAccepted: (why, kb) =>
+      `घड़ी ने फ़ाइल स्वीकार नहीं की (${why}; ${kb} KB) — घड़ी को पास रखें और फिर से भेजें`,
     deleteFailed: (d) => `फ़ेस हटाना विफल रहा (${d})`,
-    storedNotActivated: "सेव हुई पर चालू नहीं हुई",
-    refusedReplace: (name) =>
-      `घड़ी ने “${name}” को बदलने से मना किया — फिर से भेजें और बदलने के लिए दूसरा फ़ेस चुनें`,
     aodNoPreview:
       "ऑलवेज़-ऑन स्क्रीन का थंबनेल नहीं है, और घड़ी उस पर बार-बार रीस्टार्ट हो सकती है। फ़ेस को एडिटर में खोलें और वहीं से भेजें — एडिटर थंबनेल वापस जोड़ देता है।",
     unreadableFace:
@@ -683,15 +658,8 @@ const RULES: Rule[] = [
   lit("trailerMismatch"),
   [/^all (\d+) slots taken$/, (w, m) => w.slotsTaken(m[1])],
   [/^watch rejected the upload \((.+)\)$/, (w, m) => w.uploadRejected(m[1])],
-  [/^append refused \((.+)\)$/, (w, m) => w.appendRefused(m[1])],
-  [/^overwrite refused \((.+)\)$/, (w, m) => w.overwriteRefused(m[1])],
   lit("uploadStalled"),
-  [/^dial (\S+) not installed \((.+)\)$/, (w, m) => w.dialNotInstalled(m[1], m[2])],
-  [
-    /^watch did not accept the file \((.+); (\d+) KB\)$/,
-    (w, m) => w.notAccepted(m[1] === en.storedNotActivated ? w.storedNotActivated : m[1], m[2]),
-  ],
-  [/^the watch refused to replace “(.+)” — /, (w, m) => w.refusedReplace(m[1])],
+  [/^watch did not accept the file \((.+); (\d+) KB\)/, (w, m) => w.notAccepted(m[1], m[2])],
   [/^dial delete failed \((.+)\)$/, (w, m) => w.deleteFailed(m[1])],
   lit("aodNoPreview"),
   lit("unreadableFace"),

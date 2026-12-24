@@ -4,7 +4,7 @@
 // Chromium only (no Web Bluetooth in Firefox/Safari); requires a user gesture and
 // localhost or HTTPS.
 import { MANUFACTURERS, observeIdentity, productReply, type WatchIdentity } from "./watch-identity";
-import { dialLabel, flashedOn, unclaimDial } from "./catalog-names";
+import { buildBin, TAG } from "$lib/modules/editor/core/format";
 import { assertFlashable } from "$lib/modules/editor/core/format/bin";
 import { assertWatchCompat } from "$lib/modules/editor/core/format/compat";
 import { watchDevice } from "./ota-image";
@@ -64,32 +64,36 @@ export interface WatchInfo {
   serial: string | null;
   identity?: WatchIdentity | null;
 }
-// ponytail: flat list of installed dial ids — this firmware reports everything before the
-// §9.5g gallery sentinel, so the builtin/downloaded split always left one side empty.
-// Split it again if a firmware shows up that actually populates both.
+// installed dial ids, in the order the watch reports them
 export type WatchDials = number[];
 
 // there's no room for another watchface, so the caller has to name an installed dial to
 // overwrite instead. Own class so the model can tell it from a real failure.
 export class NoFreeSlotError extends Error {}
-// old_wf_id doesn't name a dial the watch actually has (removed on the watch, watch reset, or a
-// different physical unit). Recoverable here — the upload is retried as a plain append.
-class StaleSlotError extends Error {}
+// the watch turned the face down. It says 0a whatever went wrong — no room, a transfer that lost
+// bytes, a file it can't read — so only the list, read again, tells whether it was the room.
+class RefusedError extends Error {}
 // figOS sent no final line in time: what was asked may or may not have happened
 export class FigosSilentError extends Error {}
 // the stub's MSG statuses worth waiting out: its inbox is FULL, or a stock popup covers figOS (PAUSED)
 const MSG_RETRY = [8, 9];
 
-// How many watchfaces the watch holds. The source is the a055 header (byte 3, see onNotify),
-// which reads 07 on every Pro 2 sample so far; these constants are only the fallback for a
-// connection where no a055, or a malformed one, came in. ponytail: WF_CAPACITY was taken on
-// report from a CMF Watch Pro 2 (fw 1.0.0.73) and the header says 7 there, so 6 is likely one
-// short — kept as the cautious guess, since erring low only opens the slot dialog early.
+// How many ordinary faces fit, read off the append in the stock firmware (Watch Pro 2 1.0.0.73,
+// Watch 3 Pro 1.0.1.77). The table is one and three bigger, for the special faces (see isSpecial);
+// its size is byte 3 of the a055 header, which is why a full factory Pro 2 looks like "6 of 7".
+// The numbers and where they are in the firmware: docs/faces.md of the companion app's repo.
 export const WF_CAPACITY = 6;
-// ponytail: also taken on report, not measured — a Watch 3 Pro owner on #49 found Nothing X asking
-// to replace a face at the 8th after a factory reset (Album/Video/Studio dials sit outside it).
-// Fallback only, like WF_CAPACITY: the header's own capacity wins when it arrives.
-export const WF_CAPACITY_PRO3 = 7;
+export const WF_CAPACITY_PRO3 = 11;
+// a055 carries at most this many entries, so a list this long may have been cut
+const WF_LIST_MAX = 10;
+// Album (ffffffff), and on a Watch 3 Pro Video and Studio: listed, but outside the count
+const isSpecial = (id: number) => id >= 0xfffffffd;
+// what the watch pulls during a delete and throws away: the smallest file that parses as a face
+export const FILLER = buildBin({
+  name: "FMC rescue",
+  screens: [{ tag: TAG.main, subs: [{ tag: TAG.name, text: "FMC rescue" }] }],
+  resources: [],
+});
 // the advertised name is the only model id there is: "CMF Watch Pro 2-1A2B", "CMF Watch 3 Pro-9A9D"
 // bytes of firmware per 0x9042 frame — the size every hardware flash so far used
 const OTA_CHUNK = 224;
@@ -169,10 +173,11 @@ export async function forgetKnownDevices(): Promise<number> {
   return devices.length;
 }
 
-// how full the watch is: `used` counts every dial on it, side-loaded ones included
+// how full the watch is; `cut`: it may have more faces than it listed
 export interface WatchSlots {
   used: number;
   capacity: number;
+  cut: boolean;
 }
 
 export class Watch {
@@ -195,19 +200,20 @@ export class Watch {
   battery: number | null = null;
   firmware: string | null = null;
   serial: string | null = null;
-  capacity = WF_CAPACITY; // the model's guess from its name, then the a055 header's
-  reportedWf: number[] = []; // dial ids exactly as cmdWfInstalled listed them (§9.5g)
-  installedWf: number[] = []; // …plus the side-loaded ones a055 leaves out, see mergeDials
-  // dials on the watch per the a055 header, side-loaded included; null until one arrives, and
-  // then the slot count falls back to installedWf
-  headerCount: number | null = null;
-  // ids this connection appended: a watch with no readable serial has no flashedOn record of them
-  flashedNow: number[] = [];
+  capacity = WF_CAPACITY; // the model's, from its name
+  // every entry of the last a055. The watch lists side-loaded faces too, and faces come and go
+  // without FMC (on the watch, in Nothing X), so this is the only count: nothing remembered here
+  // is added to it. Empty: not told yet.
+  reportedWf: number[] = [];
 
+  get installedWf(): WatchDials {
+    return this.reportedWf.filter((id) => !isSpecial(id));
+  }
   get slots(): WatchSlots {
     return {
-      used: this.headerCount ?? this.installedWf.length,
+      used: this.installedWf.length,
       capacity: this.capacity,
+      cut: this.reportedWf.length >= WF_LIST_MAX,
     };
   }
 
@@ -219,25 +225,20 @@ export class Watch {
     this.onStatus(s);
   }
 
-  // a055 doesn't list dials that were side-loaded, so on a fresh connection a full watch looks
-  // like it still has room — and the pre-flight capacity check waves through an append the
-  // watch will only refuse at 100%, after the whole file has gone over BLE. Fold in what this
-  // browser flashed onto *this* watch so the slot count, the slot dialog and the oldId lookup
-  // all see the same slots the watch does. Called from both sides of the race: the a055
-  // notification, and fetchInfo learning the serial these records are keyed by.
-  mergeDials() {
-    const mine = [...(this.serial ? flashedOn(this.serial) : []), ...this.flashedNow];
-
-    this.installedWf = [...new Set([...this.reportedWf, ...mine])];
-    dbg("dials:", this.installedWf, "reported:", this.reportedWf, "flashed here:", mine);
-    this.onDials?.([...this.installedWf], this.slots);
+  private setDials(ids: number[]) {
+    this.reportedWf = ids;
+    this.onDials?.(this.installedWf, this.slots);
   }
 
-  // that dial no longer takes a slot here: drop this browser's claim on it (see unclaimDial)
-  forgetDial(id: number) {
-    this.flashedNow = this.flashedNow.filter((x) => x !== id);
-    unclaimDial(id);
-    this.mergeDials();
+  // The watch sends a055 on its own when a session starts, but not after an upload: ask. Right
+  // after a boot it answers with an empty list until it has loaded its own, so ask again then.
+  async readDials() {
+    for (let tries = 5; ; tries--) {
+      await this.send(CMD.wfList, new Uint8Array([0]));
+      await this.waitFor(CMD.wfInstalled, 3000);
+      if (this.reportedWf.length || tries <= 1) return;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
   }
 
   // like in fmc CLI: the advertisement doesn't always carry the service, so match by name and by manufacturer id too
@@ -399,7 +400,7 @@ export class Watch {
 
     this.name = device.name ?? null;
     this.capacity = capacityOf(this.name);
-    this.headerCount = null;
+    this.reportedWf = [];
 
     (window as unknown as { __wf?: BluetoothDevice }).__wf = device; // ponytail: dev console hook, remove after debugging
     this.status("connecting…");
@@ -647,28 +648,14 @@ export class Watch {
       if (line) this.heard(line);
     }
     if (res.key === CMD.wfInstalled) {
-      // built-ins ‖ 0xFFFFFFFF ‖ gallery ids (§9.5g) — the sentinel just separates two groups
-      // the UI doesn't distinguish, so flatten
+      // 01 ‖ active dial ‖ entries ‖ table size (a constant, 7 or 14) ‖ entries × u32 LE id
       const p = res.payload;
+      const ids: number[] = [];
 
-      this.reportedWf = [];
-      for (let off = 4; off + 4 <= p.length; off += 4) {
-        const id = new DataView(p.buffer, p.byteOffset + off).getUint32(0, true);
-
-        if (id !== 0xffffffff) this.reportedWf.push(id);
-      }
-      // Header: ?? ‖ active dial index (probably) ‖ dials on the watch ‖ capacity. Samples
-      // (watch_health docs/cmf-protocol.md §9.5d-h): 01 00 06 07 with 5 ids listed + 1
-      // side-loaded, 01 06 07 07 with 6 + that one, 01 04 06 07 with 6 after a reset — so byte 2
-      // counts the dials a055 leaves out too, and byte 3 is 7 on a Pro 2. ponytail: no sample
-      // from a watch known to be full yet; the finish-0a → slot dialog path stays the safety
-      // net. Keep logging the raw header so field reports can confirm it.
-      dbg("installed dials:", this.reportedWf, "header:", toHex(p.slice(0, 4)));
-      if (p.length >= 4 && p[3] > 0 && p[2] <= p[3]) {
-        this.headerCount = p[2];
-        this.capacity = p[3];
-      }
-      this.mergeDials();
+      for (let off = 4; off + 4 <= p.length; off += 4)
+        ids.push(new DataView(p.buffer, p.byteOffset + off).getUint32(0, true));
+      dbg("installed dials:", ids, "header:", toHex(p.slice(0, 4)));
+      this.setDials(ids);
     }
     const w = this.waiters.get(res.key);
 
@@ -754,34 +741,33 @@ export class Watch {
     await assertWatchCompat(data, device, async () => (await this.readWp2())?.stub.version ?? null);
 
     const id = dialId(seed || name);
+    // what the watch has may have changed since it last said so, in either direction. One that
+    // doesn't answer is judged by the last list it gave.
+    await this.readDials().catch((e) => dbg("dial list:", (e as Error).message));
     // §9.5g: old_wf_id names the installed dial this upload overwrites — that's the "slot".
     // 0 means add a new one. The id is derived from the face, so a re-flash of one already on the
     // watch targets itself, and the watch refuses both ways of saying so: old == new, and an
-    // append of an id it already has (#49, a Watch 3 Pro on 1.0.1.77; the Pro 2 notes say the
-    // same of old == new). What it takes is a delete, then an append under the same id: the
-    // re-flash keeps its id and costs no slot. Picking that dial in the slot dialog is this case.
-    const oldId = slot === undefined || slot === id ? 0 : slot;
+    // append of an id it already has (#49). What it takes is a delete, then an append under the
+    // same id: the re-flash keeps its id and costs no slot. Picking that dial in the slot dialog
+    // is this case. A picked dial that has left the watch since is a plain append too.
+    const oldId = slot !== undefined && slot !== id && this.reportedWf.includes(slot) ? slot : 0;
 
-    if (!oldId && this.installedWf.includes(id)) {
+    // in a cut list the face may be past the end, so it is asked to go either way
+    if (this.slots.cut || this.reportedWf.includes(id)) {
       this.status(`uploading “${name}”…`);
-      // ponytail: the watch pulls a whole file even for a delete, and this one is known to parse,
-      // so a re-flash sends the face twice; a minimal filler (rescue.model's) halves that
-      const gone = await this.deleteDial(id, data);
+      const gone = await this.deleteDial(id, FILLER);
 
-      dbg("re-flash: delete", id, gone ? "done" : "— the watch didn't have it");
-      if (gone && this.headerCount !== null) this.headerCount--;
-      // either way it isn't on the watch now; the append below puts it back
-      this.reportedWf = this.reportedWf.filter((x) => x !== id);
-      this.forgetDial(id);
+      dbg("re-flash: delete", id, gone ? "done" : "refused");
+      if (gone) this.setDials(this.reportedWf.filter((x) => x !== id));
     }
 
-    // the watch only refuses an append at the very end of the upload, so check the count up
-    // front rather than shipping the whole file over BLE to be told no — the header's count
-    // when one came, the merged list otherwise (see slots)
-    if (!oldId && this.slots.used >= this.capacity)
-      throw new NoFreeSlotError(`all ${this.capacity} slots taken`);
+    const full = () => new NoFreeSlotError(`all ${this.capacity} slots taken`);
 
-    const attempt = async (oldId: number, picked = false) => {
+    // the watch only refuses an append at the very end of the upload, so check the count up
+    // front rather than shipping the whole file over BLE to be told no
+    if (!oldId && this.slots.used >= this.capacity) throw full();
+
+    const attempt = async () => {
       dbg("upload ids:", {
         newId: id,
         oldId,
@@ -806,12 +792,8 @@ export class Watch {
       await this.sendData(CMD.wfInit2Req, init2);
       const r2 = await this.waitFor(CMD.wfInit2Rep);
 
-      if (!r2.length || r2[0] !== 1) {
-        // re-running attempt() with a real id starts a fresh init1/init2 handshake, which is
-        // why the sequence lives in a function
-        if (!oldId) throw new NoFreeSlotError(`append refused (init2: ${toHex(r2)})`);
-        throw new StaleSlotError(`overwrite refused (init2: ${toHex(r2)})`);
-      }
+      if (!r2.length || r2[0] !== 1)
+        throw new RefusedError(`watch rejected the upload (init2: ${toHex(r2)})`);
 
       try {
         await new Promise<void>((resolve, reject) => {
@@ -855,54 +837,13 @@ export class Watch {
             } catch {
               /* ack is best-effort */
             }
-            if (p.length && p[0] === 1) {
-              // the watch doesn't re-announce wfInstalled after an upload — patch the slot in
-              // place so the list stays right and the next flash can target another slot
-              const i = this.reportedWf.indexOf(oldId);
-
-              if (i >= 0) this.reportedWf[i] = id;
-              // a side-loaded dial isn't in reportedWf — it was counted through catalog-names,
-              // and this upload has just written over it, so drop its claim or it goes on
-              // holding a slot that no longer exists (and keeps showing up in the slot dialog)
-              else if (oldId && oldId !== id) unclaimDial(oldId);
-              // no fresh a055 either, so an append bumps the header's count by hand
-              if (!oldId && this.headerCount !== null) this.headerCount++;
-              // what this connection put on the watch counts even with no serial to file it
-              // under — the next re-flash has to find it, or it appends a duplicate id (#49)
-              this.flashedNow = [...this.flashedNow.filter((x) => x !== oldId && x !== id), id];
-              // the new id joins the list through catalog-names, which the caller writes the
-              // moment this resolves — it calls mergeDials() again right after
-              this.mergeDials();
-              resolve();
-            } else {
-              // the watch vetting what it received, after a transfer that completed cleanly.
-              // 0x0a is the documented "stored but not activated" code — the file landed intact
-              // and the watch refused to switch to it. It's the only answer an out-of-room
-              // append ever gets (the watch doesn't say no at init2), so on an append it means
-              // the same as `append refused` above and has to reach the slot dialog the same
-              // way — leaving it a plain Error is what made every flash after the first one a
-              // dead end on a full watch (#43). With a real old_wf_id it means that dial isn't
-              // installed, which attempt() below retries as an append — or, for a dial a055
-              // listed, that the watch won't take it as a target (see below).
-              // `picked` is the append that follows a refused overwrite of the slot the user
-              // chose in the dialog: 0a a second time on the same file isn't about slots, so
-              // let it surface as a plain error instead of reopening the slot dialog on a loop
-              // the user can't see the reason for. The append after a stale *guessed* id (a
-              // re-flash after a reset, or a dial deleted on the watch) is still the first
-              // append, and its 0a is the full-watch answer — it has to reach the dialog (#62).
+            if (p.length && p[0] === 1) resolve();
+            else {
               const kb = Math.round(data.length / 1024);
 
-              if (p[0] === 0x0a && !picked)
-                reject(
-                  oldId
-                    ? new StaleSlotError(`dial ${oldId} not installed (finish: 0a)`)
-                    : new NoFreeSlotError(`append refused (finish: 0a; ${kb} KB)`),
-                );
-              else {
-                const why = p[0] === 0x0a ? "stored but not activated" : `finish: ${toHex(p)}`;
-
-                reject(new Error(`watch did not accept the file (${why}; ${kb} KB)`));
-              }
+              reject(
+                new RefusedError(`watch did not accept the file (finish: ${toHex(p)}; ${kb} KB)`),
+              );
             }
           });
         });
@@ -912,30 +853,15 @@ export class Watch {
       }
     };
 
-    // the dial picked in the slot dialog may be one this browser only remembers — when the watch
-    // says it isn't there, fall back to a plain append instead of failing the flash
-    await attempt(oldId).catch((e) => {
-      if (!(e instanceof StaleSlotError)) throw e;
-      // …but a dial a055 listed this session is no guess: the watch has it. Refusing to replace
-      // it is the watch's state talking — after a reset one watch took a single stock dial out
-      // of five as a replace target and answered 0a to the rest, appends included (watch_health
-      // docs/cmf-protocol.md §9.5h). Dropping it from the list and appending threw away a real
-      // slot and spent a second transfer on a certain refusal (#62); the way out is another
-      // target. ponytail: which targets a given watch accepts is unknown — the user bisects.
-      if (this.reportedWf.includes(oldId))
-        throw new Error(
-          `the watch refused to replace “${dialLabel(oldId, this.installedWf.indexOf(oldId))}” — flash again and pick a different dial to replace`,
-        );
-      dbg("stale old_wf_id", oldId, "→ retrying as append:", (e as Error).message);
-      // stop counting it as a taken slot — otherwise a face deleted on the watch keeps the
-      // count at six and every later flash pays this same wasted round trip. The claim is all
-      // that goes: the watch may have refused for a reason we can't read off 0a, and dropping a
-      // real dial's name and preview over a guess is not a trade worth making.
-      this.reportedWf = this.reportedWf.filter((x) => x !== oldId);
-      this.forgetDial(oldId);
-      if (this.slots.used >= this.capacity)
-        throw new NoFreeSlotError(`all ${this.capacity} slots taken`);
-      return attempt(0, slot !== undefined);
+    await attempt().catch(async (e) => {
+      if (!(e instanceof RefusedError)) throw e;
+      await this.readDials().catch((e) => dbg("dial list:", (e as Error).message));
+      const { used, capacity, cut } = this.slots;
+
+      // a face to replace is asked for only when there is no room; any other refusal is an error.
+      // ponytail: on a cut list a failed transfer also reads as full — the watch can't be asked
+      if (!this.reportedWf.includes(oldId) && (used >= capacity || cut)) throw full();
+      throw e;
     });
     onProgress(100);
     this.status("connected");
@@ -1492,9 +1418,9 @@ export class Watch {
     } catch {
       /* optional */
     }
-    // the flashed-here records are keyed by serial, so the merged list is only right from here
-    // on — a055 may well have arrived before this point
-    this.mergeDials();
+    // it usually has come by itself by now
+    if (!this.reportedWf.length)
+      await this.readDials().catch((e) => dbg("dial list:", (e as Error).message));
     try {
       if (this.chars[UUID.battery])
         this.battery = (await this.chars[UUID.battery].readValue()).getUint8(0);

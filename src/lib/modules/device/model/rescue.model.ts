@@ -7,9 +7,8 @@
 // the user stops it. ponytail: a fixed short pause between attempts — Web Bluetooth can't
 // watch for the advertisement without a flag, so gatt.connect() itself is the probe.
 import { attach, createEffect, createEvent, createStore, sample, type StoreValue } from "effector";
-import { ESCAPE_CMD, hasSavedKey, importKey, Watch } from "../lib/ble";
+import { ESCAPE_CMD, FILLER, hasSavedKey, importKey, Watch } from "../lib/ble";
 import { flashedHere, importFlashed } from "../lib/catalog-names";
-import { buildBin, TAG } from "$lib/modules/editor/core/format";
 import { dbgListeners } from "../lib/ble-protocol";
 import { t } from "../i18n";
 import { bleText, bt } from "../messages";
@@ -41,12 +40,7 @@ const pickerClosed = (e: unknown) => e instanceof Error && /NotFound|Security|Ab
 // shellBlast refusing another model: retrying won't change the watch
 const wrongModel = (e: unknown) => e instanceof Error && /for a CMF Watch 3 Pro/.test(e.message);
 const logged = createEvent<string>();
-// what the watch pulls during a delete and throws away: the smallest file that parses as a face
-const FILLER = buildBin({
-  name: "FMC rescue",
-  screens: [{ tag: TAG.main, subs: [{ tag: TAG.name, text: "FMC rescue" }] }],
-  resources: [],
-});
+
 const stopFx = createEffect(() => {
   stopping = true;
 });

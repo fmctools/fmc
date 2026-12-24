@@ -9,7 +9,7 @@
   import { Button } from "$lib/shared/components/button";
   import { Icon } from "$lib/shared/components/icon";
   import { bleModel, devModel } from "../model";
-  import { dialLabel, dialPreview, dialTitle, flashedOn } from "../lib/catalog-names";
+  import { dialLabel, dialPreview, dialTitle } from "../lib/catalog-names";
   import { capacityOf } from "../lib/ble";
   import WatchSelector from "./watch-selector.svelte";
   import DevSheet from "./dev-sheet.svelte";
@@ -41,7 +41,6 @@
     $slots: slots,
     connectRequested,
     forgetRequested,
-    dialRemoved,
     $connecting: connecting,
     $forgetting: forgetting,
     $log: log,
@@ -169,7 +168,7 @@
       <div class="section">
         <h2 class="title type-heading">
           {$t.watchfacesOnWatch(
-            $slots?.used ?? $dials.length,
+            `${$slots?.used ?? $dials.length}${$slots?.cut ? "+" : ""}`,
             $slots?.capacity ?? capacityOf($bleInfo.name),
           )}
         </h2>
@@ -179,9 +178,6 @@
               name={dialLabel(id, i)}
               preview={dialPreview(id)}
               title={dialTitle(id)}
-              onRemove={$bleInfo.serial && flashedOn($bleInfo.serial).includes(id)
-                ? () => dialRemoved(id)
-                : undefined}
             />
           {:else}
             <span class="none type-caption">{$t.reportedNone}</span>

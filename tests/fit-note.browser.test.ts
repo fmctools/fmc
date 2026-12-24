@@ -26,7 +26,7 @@ vi.mock("$lib/modules/device/lib/ble", async (importOriginal) => {
       uploads.push(bin);
       return { id: 1, name: "heavy" };
     }
-    mergeDials() {}
+    async readDials() {}
   }
 
   return { ...(await importOriginal<object>()), Watch };

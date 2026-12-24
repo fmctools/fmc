@@ -27,7 +27,7 @@ vi.mock("$lib/modules/device/lib/ble", async (importOriginal) => {
     async readWp2() {
       return null; // a stock watch doesn't answer
     }
-    mergeDials() {}
+    async readDials() {}
   }
 
   return { ...(await importOriginal<object>()), Watch };

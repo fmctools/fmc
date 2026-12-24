@@ -65,7 +65,6 @@ test("rejecting an incompatible replacement cannot delete the installed copy", a
   const w = watch();
 
   w.reportedWf = [dialId("Synthetic")];
-  w.mergeDials();
   await expect(w.uploadWatchface(animation())).rejects.toThrow(/Nothing was sent/);
   untouched(w);
 });

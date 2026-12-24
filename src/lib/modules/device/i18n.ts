@@ -43,13 +43,11 @@ export const t = dict(
     firmware: "Firmware",
     serial: "Serial",
     developer: "Developer",
-    watchfacesOnWatch: (used: number, capacity: number) =>
+    watchfacesOnWatch: (used: string, capacity: number) =>
       `Watchfaces on the watch (${used} of ${capacity})`,
     reportedNone: "the watch reported none",
     companionApp: "FMC Companion mobile app",
     // watch-selector
-    removeFromList: (name: string) => `Remove ${name} from this list`,
-    removeHint: "Deleted it on the watch? FMC can't see that. Remove it from this list.",
     // size-dialog / slot-dialog
     tooBig: "This face may be too big for the watch",
     cancel: "Cancel",
@@ -174,12 +172,10 @@ export const t = dict(
       firmware: "Прошивка",
       serial: "Серийный №",
       developer: "Разработчик",
-      watchfacesOnWatch: (used: number, capacity: number) =>
+      watchfacesOnWatch: (used: string, capacity: number) =>
         `Циферблаты на часах (${used} из ${capacity})`,
       reportedNone: "часы не сообщили ни одного",
       companionApp: "Мобильное приложение FMC Companion",
-      removeFromList: (name: string) => `Убрать ${name} из списка`,
-      removeHint: "Удалили его на часах? FMC этого не видит. Уберите его из списка.",
       tooBig: "Циферблат может оказаться слишком большим для часов",
       cancel: "Отмена",
       installAnyway: "Всё равно установить",
@@ -298,12 +294,10 @@ export const t = dict(
       firmware: "Прошивка",
       serial: "Серійний №",
       developer: "Розробник",
-      watchfacesOnWatch: (used: number, capacity: number) =>
+      watchfacesOnWatch: (used: string, capacity: number) =>
         `Циферблати на годиннику (${used} з ${capacity})`,
       reportedNone: "годинник не повідомив жодного",
       companionApp: "Мобільний застосунок FMC Companion",
-      removeFromList: (name: string) => `Прибрати ${name} зі списку`,
-      removeHint: "Видалили його на годиннику? FMC цього не бачить. Приберіть його зі списку.",
       tooBig: "Циферблат може бути завеликим для годинника",
       cancel: "Скасувати",
       installAnyway: "Усе одно встановити",
@@ -423,12 +417,10 @@ export const t = dict(
       firmware: "Firmware",
       serial: "N.º de serie",
       developer: "Desarrollador",
-      watchfacesOnWatch: (used: number, capacity: number) =>
+      watchfacesOnWatch: (used: string, capacity: number) =>
         `Esferas en el reloj (${used} de ${capacity})`,
       reportedNone: "el reloj no informó ninguna",
       companionApp: "App móvil FMC Companion",
-      removeFromList: (name: string) => `Quitar ${name} de esta lista`,
-      removeHint: "¿La borraste en el reloj? FMC no puede verlo. Quítala de esta lista.",
       tooBig: "Esta esfera puede ser demasiado grande para el reloj",
       cancel: "Cancelar",
       installAnyway: "Instalar igual",
@@ -548,12 +540,10 @@ export const t = dict(
       firmware: "फ़र्मवेयर",
       serial: "सीरियल",
       developer: "डेवलपर",
-      watchfacesOnWatch: (used: number, capacity: number) =>
+      watchfacesOnWatch: (used: string, capacity: number) =>
         `घड़ी पर वॉचफ़ेस (${capacity} में से ${used})`,
       reportedNone: "घड़ी ने कोई नहीं बताया",
       companionApp: "FMC Companion मोबाइल ऐप",
-      removeFromList: (name: string) => `${name} को इस सूची से हटाएं`,
-      removeHint: "घड़ी पर हटा दिया? FMC यह नहीं देख सकता। इसे इस सूची से हटाएं।",
       tooBig: "यह वॉचफ़ेस घड़ी के लिए बहुत बड़ा हो सकता है",
       cancel: "रद्द करें",
       installAnyway: "फिर भी इंस्टॉल करें",
