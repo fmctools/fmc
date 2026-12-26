@@ -18,6 +18,10 @@
   const { framePanelOpened } = watchAppearanceModel;
   const { $user: user, logout } = authModel;
   const { accentDialogOpened, languageDialogOpened } = appearanceModel;
+  // The festive logo, December 1 to January 7 (both Christmases), then the usual one returns.
+  // ponytail: read once per page load, so a tab left open past the date changes on reload
+  const now = new Date();
+  const festive = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 7);
   const path = $derived(page.url.pathname);
   const nav = $derived<{ title: string; url: string; icon: IconName; active: boolean }[]>([
     // one tab for every shelf — watchfaces, apps, firmware: the store's own header switches
@@ -132,10 +136,25 @@
   }}
 >
   <a class="logo" href="/" aria-label="FMC home">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="/branding/fmc-community-dark.svg" />
-      <img src="/branding/fmc-community-light.svg" alt="FMC by Community" width="64" height="64" />
-    </picture>
+    {#if festive}
+      <img
+        class="festive"
+        src="/branding/fmc-community-christmas.webp"
+        alt="FMC by Community"
+        width="64"
+        height="64"
+      />
+    {:else}
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="/branding/fmc-community-dark.svg" />
+        <img
+          src="/branding/fmc-community-light.svg"
+          alt="FMC by Community"
+          width="64"
+          height="64"
+        />
+      </picture>
+    {/if}
   </a>
   {#each nav as item (item.url)}
     <a class="type-label" data-tab draggable="false" href={item.url} class:active={item.active}>
@@ -310,6 +329,10 @@
       width: 4rem;
       height: 4rem;
       object-fit: contain;
+    }
+    /* opaque artwork: a tile on the light scheme, seamless on black */
+    & .festive {
+      border-radius: var(--border-radius);
     }
     display: none;
     flex: none;
