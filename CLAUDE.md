@@ -18,8 +18,9 @@ with a BLE connection to the CMF Watch Pro 2) and auth (`/login`, `/register`).
 
 Apps and firmware are curated: the `apps` and `firmwares` collections are writable only by a
 PocketBase superuser. Their drafts (`published = false`) are listed for accounts whose
-`users.role` is `tester` or `moderator` — a select a superuser sets, moderators also unpublish and
-delete watchfaces; the server's rules decide, the page only badges a draft. The frontend lists them, downloads them, and puts them on a watch. Flashing
+`users.role` is `tester` or `moderator`. An account makes itself a tester at `/nightly` (behind the
+risk tick) or in FMC Companion; `moderator`, who also unpublishes and deletes watchfaces, is a
+superuser's to give. The server's rules decide, the page only badges a draft. The frontend lists them, downloads them, and puts them on a watch. Flashing
 a firmware image from its page (`Watch.flashFirmware`, the stock CMF OTA protocol, port of
 cmf-watch-utils `ota_client.py`) waits for the at-your-own-risk tick, and every image passes
 `device/lib/ota-image.ts` (AOTA CRCs, AGPS trailer, and `checkOtaTarget`: the image's board must be

@@ -28,9 +28,16 @@
       icon: "storefront",
       active:
         path === "/" ||
-        ["/market", "/my", "/apps", "/firmware", "/community", "/user", "/companion"].some((p) =>
-          path.startsWith(p),
-        ),
+        [
+          "/market",
+          "/my",
+          "/apps",
+          "/firmware",
+          "/community",
+          "/user",
+          "/companion",
+          "/nightly",
+        ].some((p) => path.startsWith(p)),
     },
     { title: $t.editor, url: "/editor", icon: "edit", active: path.startsWith("/editor") },
   ]);

@@ -21,6 +21,7 @@
     testedOnHardware,
   } from "../lib/firmware";
   import { FLASH_LIMITS } from "../lib/links";
+  import { nightlyModel } from "$lib/modules/auth/model";
   import { storeModel } from "../model";
   import { t } from "../i18n";
 
@@ -36,6 +37,8 @@
     firmwareDeviceChanged,
     firmwaresRequested,
   } = storeModel;
+
+  const { $nightly: nightly } = nightlyModel;
 
   // the URL holds the filter, so a reload or a shared link keeps it
   $effect(() => {
@@ -72,6 +75,15 @@
         </span>
       </span>
       <Icon name="open_in_new" size={20} class="go" />
+    </a>
+
+    <a class="risk nightly" href="/nightly">
+      <Icon name="science" size={24} />
+      <span class="text">
+        <span class="title type-subtitle">{$t.nightlyTitle}</span>
+        <span class="desc type-small">{$nightly === "off" ? $t.nightlyOff : $t.nightlyOn}</span>
+      </span>
+      <Icon name="chevron_right" size={20} class="go" />
     </a>
 
     <!-- only when there is something to choose: one watch's shelf needs no filter -->
@@ -177,6 +189,22 @@
     :global(.go) {
       flex: none;
       color: oklch(from var(--color-text) l c h / 45%);
+    }
+  }
+  /* the same row without the alarm: a link, not a warning */
+  .nightly {
+    background: oklch(from var(--color-text) l c h / 7%);
+
+    > :global(.icon:first-child) {
+      color: inherit;
+    }
+    @media (hover: hover) {
+      &:hover {
+        background: oklch(from var(--color-text) l c h / 9%);
+      }
+    }
+    &:focus-visible {
+      outline-color: var(--color-accent);
     }
   }
   .text {

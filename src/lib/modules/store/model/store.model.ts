@@ -13,6 +13,7 @@ import {
 } from "$lib/modules/device/lib/wp2";
 import { FIGOS_DEVICE, figosUpdate } from "$lib/modules/device/lib/figos";
 import type { RecordModel } from "pocketbase";
+import { authModel } from "$lib/modules/auth/model";
 import { bleModel } from "$lib/modules/device/model";
 import { flashable, isLoader, recordDevice } from "../lib/firmware";
 import { watchDevice } from "$lib/modules/device/lib/ota-image";
@@ -31,6 +32,8 @@ const fetchErrText = (dict: StoreDict, e: Error) =>
 export { appDownloadUrl, firmwareDownloadUrl } from "./store.api";
 
 export const $storeErr = createStore("");
+
+const $role = authModel.$user.map((user) => String(user?.role ?? ""));
 
 function shelf(loadListFx: Effect<void, RecordModel[]>, loadOneFx: Effect<string, RecordModel>) {
   const $list = createStore<RecordModel[]>([]);
@@ -53,6 +56,12 @@ function shelf(loadListFx: Effect<void, RecordModel[]>, loadOneFx: Effect<string
   sample({
     clock: loadListFx.done,
     fn: () => true,
+    target: $loaded,
+  });
+  // the role decides whether the server lists drafts, so a new one makes the list stale
+  sample({
+    clock: $role,
+    fn: () => false,
     target: $loaded,
   });
 
