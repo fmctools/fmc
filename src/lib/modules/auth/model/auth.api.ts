@@ -39,3 +39,8 @@ export const updateProfileFx = createEffect(
   ({ id, ...body }: { id: string; name: string; bio: string; avatar?: File | null }) =>
     pb.collection("users").update(id, body),
 );
+
+// The user's own opt-in to nightly builds — the two values the server lets them write.
+export const setRoleFx = createEffect(({ id, role }: { id: string; role: "" | "tester" }) =>
+  pb.collection("users").update(id, { role }),
+);

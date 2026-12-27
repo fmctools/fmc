@@ -39,6 +39,27 @@ export const t = dict(
     cancel: "Cancel",
     saving: "Saving…",
     save: "Save",
+    // nightly page
+    nightlyPageTitle: "Nightly builds — FMC",
+    nightlyTitle: "Nightly builds",
+    nightlyLead:
+      "Get new firmware and App Loader builds before they are released, and help find what breaks.",
+    nightlyFacts: [
+      "Builds are made automatically when the firmware's code changes. Most have run only in the emulator, not on a real watch.",
+      "They appear on the Firmware shelf with a Draft badge, and in FMC Companion when you're signed in with the same account.",
+      "Nothing installs by itself: you choose what to flash and when.",
+      "Turning this off hides the builds. It doesn't change what is already on your watch.",
+    ],
+    nightlySignIn: "Sign in to turn on nightly builds. The setting is kept in your FMC account.",
+    nightlyRisk:
+      "A nightly build can brick your watch, and recovery isn't guaranteed. FMC takes no responsibility for it.",
+    nightlyAccept: "I understand and accept the risk",
+    nightlyTurnOn: "Turn on nightly builds",
+    nightlyTurnOff: "Turn off",
+    nightlyIsOn: "Nightly builds are on",
+    nightlyIsOnDetail: "New builds are on the Firmware shelf with a Draft badge.",
+    nightlyModerator: "You're a moderator, so you always see them.",
+    nightlyOpenFirmware: "Open Firmware",
   },
   {
     ru: {
@@ -76,6 +97,26 @@ export const t = dict(
       cancel: "Отмена",
       saving: "Сохранение…",
       save: "Сохранить",
+      nightlyPageTitle: "Ночные сборки — FMC",
+      nightlyTitle: "Ночные сборки",
+      nightlyLead:
+        "Получайте новые сборки прошивки и App Loader до релиза и помогайте находить ошибки.",
+      nightlyFacts: [
+        "Сборки делаются автоматически, когда меняется код прошивки. Большинство запускалось только в эмуляторе, не на настоящих часах.",
+        "Они появляются в разделе прошивок со значком «Черновик» и в FMC Companion, если вы вошли в тот же аккаунт.",
+        "Само ничего не устанавливается: что и когда прошивать, решаете вы.",
+        "Если выключить, сборки скроются. То, что уже стоит на часах, не изменится.",
+      ],
+      nightlySignIn: "Войдите, чтобы включить ночные сборки. Настройка хранится в аккаунте FMC.",
+      nightlyRisk:
+        "Ночная сборка может превратить часы в кирпич, и восстановление не гарантировано. FMC за это не отвечает.",
+      nightlyAccept: "Понимаю и принимаю риск",
+      nightlyTurnOn: "Включить ночные сборки",
+      nightlyTurnOff: "Выключить",
+      nightlyIsOn: "Ночные сборки включены",
+      nightlyIsOnDetail: "Новые сборки — в разделе прошивок, со значком «Черновик».",
+      nightlyModerator: "Вы модератор, поэтому видите их всегда.",
+      nightlyOpenFirmware: "Открыть прошивки",
     },
     uk: {
       loginTitle: "Вхід — FMC",
@@ -112,6 +153,27 @@ export const t = dict(
       cancel: "Скасувати",
       saving: "Збереження…",
       save: "Зберегти",
+      nightlyPageTitle: "Нічні збірки — FMC",
+      nightlyTitle: "Нічні збірки",
+      nightlyLead:
+        "Отримуйте нові збірки прошивки та App Loader до релізу й допомагайте знаходити помилки.",
+      nightlyFacts: [
+        "Збірки створюються автоматично, коли змінюється код прошивки. Більшість запускалася лише в емуляторі, не на справжньому годиннику.",
+        "Вони з'являються в розділі прошивок із позначкою «Чернетка» та у FMC Companion, якщо ви ввійшли в той самий акаунт.",
+        "Само нічого не встановлюється: що й коли прошивати, вирішуєте ви.",
+        "Якщо вимкнути, збірки сховаються. Те, що вже стоїть на годиннику, не зміниться.",
+      ],
+      nightlySignIn:
+        "Увійдіть, щоб увімкнути нічні збірки. Налаштування зберігається в акаунті FMC.",
+      nightlyRisk:
+        "Нічна збірка може перетворити годинник на цеглину, і відновлення не гарантоване. FMC за це не відповідає.",
+      nightlyAccept: "Розумію та приймаю ризик",
+      nightlyTurnOn: "Увімкнути нічні збірки",
+      nightlyTurnOff: "Вимкнути",
+      nightlyIsOn: "Нічні збірки ввімкнено",
+      nightlyIsOnDetail: "Нові збірки — у розділі прошивок, із позначкою «Чернетка».",
+      nightlyModerator: "Ви модератор, тому бачите їх завжди.",
+      nightlyOpenFirmware: "Відкрити прошивки",
     },
     es: {
       loginTitle: "Entrar — FMC",
@@ -148,6 +210,27 @@ export const t = dict(
       cancel: "Cancelar",
       saving: "Guardando…",
       save: "Guardar",
+      nightlyPageTitle: "Versiones nightly — FMC",
+      nightlyTitle: "Versiones nightly",
+      nightlyLead:
+        "Recibe las nuevas versiones del firmware y de App Loader antes de su lanzamiento y ayuda a encontrar fallos.",
+      nightlyFacts: [
+        "Se generan automáticamente cuando cambia el código del firmware. La mayoría solo se ha ejecutado en el emulador, no en un reloj real.",
+        "Aparecen en la sección Firmware con la etiqueta «Borrador», y en FMC Companion si inicias sesión con la misma cuenta.",
+        "Nada se instala solo: tú decides qué instalar y cuándo.",
+        "Al desactivarlas, dejan de mostrarse. Lo que ya está en tu reloj no cambia.",
+      ],
+      nightlySignIn:
+        "Inicia sesión para activar las versiones nightly. El ajuste se guarda en tu cuenta de FMC.",
+      nightlyRisk:
+        "Una versión nightly puede dejar tu reloj inservible y no se garantiza la recuperación. FMC no se hace responsable.",
+      nightlyAccept: "Entiendo y acepto el riesgo",
+      nightlyTurnOn: "Activar versiones nightly",
+      nightlyTurnOff: "Desactivar",
+      nightlyIsOn: "Las versiones nightly están activadas",
+      nightlyIsOnDetail: "Las nuevas versiones están en Firmware, con la etiqueta «Borrador».",
+      nightlyModerator: "Eres moderador, así que siempre las ves.",
+      nightlyOpenFirmware: "Abrir Firmware",
     },
     hi: {
       loginTitle: "साइन इन — FMC",
@@ -184,6 +267,25 @@ export const t = dict(
       cancel: "रद्द करें",
       saving: "सेव हो रहा है…",
       save: "सेव करें",
+      nightlyPageTitle: "नाइटली बिल्ड — FMC",
+      nightlyTitle: "नाइटली बिल्ड",
+      nightlyLead: "फ़र्मवेयर और App Loader के नए बिल्ड रिलीज़ से पहले पाएं और गड़बड़ियां ढूंढने में मदद करें।",
+      nightlyFacts: [
+        "फ़र्मवेयर का कोड बदलने पर बिल्ड अपने आप बनते हैं। ज़्यादातर सिर्फ़ एमुलेटर में चले हैं, असली घड़ी पर नहीं।",
+        "ये फ़र्मवेयर सेक्शन में «ड्राफ़्ट» बैज के साथ दिखते हैं, और उसी अकाउंट से साइन इन करने पर FMC Companion में भी।",
+        "कुछ भी अपने आप इंस्टॉल नहीं होता: क्या और कब फ़्लैश करना है, यह आप तय करते हैं।",
+        "बंद करने पर बिल्ड छिप जाते हैं। घड़ी में जो पहले से है, वह नहीं बदलता।",
+      ],
+      nightlySignIn: "नाइटली बिल्ड चालू करने के लिए साइन इन करें। यह सेटिंग आपके FMC अकाउंट में रहती है।",
+      nightlyRisk:
+        "नाइटली बिल्ड से घड़ी हमेशा के लिए बंद हो सकती है और रिकवरी की गारंटी नहीं है। FMC इसकी ज़िम्मेदारी नहीं लेता।",
+      nightlyAccept: "मैं जोखिम समझता/समझती हूं और स्वीकार करता/करती हूं",
+      nightlyTurnOn: "नाइटली बिल्ड चालू करें",
+      nightlyTurnOff: "बंद करें",
+      nightlyIsOn: "नाइटली बिल्ड चालू हैं",
+      nightlyIsOnDetail: "नए बिल्ड फ़र्मवेयर सेक्शन में «ड्राफ़्ट» बैज के साथ हैं।",
+      nightlyModerator: "आप मॉडरेटर हैं, इसलिए ये आपको हमेशा दिखते हैं।",
+      nightlyOpenFirmware: "फ़र्मवेयर खोलें",
     },
   },
 );

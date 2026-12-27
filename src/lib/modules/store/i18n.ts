@@ -101,6 +101,9 @@ export const t = dict(
     riskDesc:
       "These images are unofficial and recovery isn't guaranteed. Read the limits before you flash anything.",
     noFirmware: "No firmware yet.",
+    nightlyTitle: "Nightly builds",
+    nightlyOff: "Try new builds before they are released",
+    nightlyOn: "On: new builds are listed as drafts",
     kinds: {
       patched: {
         label: "Patched stock",
@@ -285,6 +288,9 @@ export const t = dict(
       riskDesc:
         "Эти образы неофициальные, и восстановление не гарантировано. Прочитайте об ограничениях, прежде чем что-либо прошивать.",
       noFirmware: "Прошивок пока нет.",
+      nightlyTitle: "Ночные сборки",
+      nightlyOff: "Пробуйте новые сборки до релиза",
+      nightlyOn: "Включены: новые сборки показаны как черновики",
       kinds: {
         patched: {
           label: "Пропатченная стоковая",
@@ -468,6 +474,9 @@ export const t = dict(
       riskDesc:
         "Ці образи неофіційні, і відновлення не гарантоване. Прочитайте про обмеження, перш ніж щось прошивати.",
       noFirmware: "Прошивок ще немає.",
+      nightlyTitle: "Нічні збірки",
+      nightlyOff: "Пробуйте нові збірки до релізу",
+      nightlyOn: "Увімкнено: нові збірки показано як чернетки",
       kinds: {
         patched: {
           label: "Пропатчена стокова",
@@ -650,6 +659,9 @@ export const t = dict(
       riskDesc:
         "Estas imágenes no son oficiales y no se garantiza la recuperación. Lee las limitaciones antes de instalar nada.",
       noFirmware: "Aún no hay firmware.",
+      nightlyTitle: "Versiones nightly",
+      nightlyOff: "Prueba las nuevas versiones antes de su lanzamiento",
+      nightlyOn: "Activadas: las nuevas versiones aparecen como borradores",
       kinds: {
         patched: {
           label: "De fábrica parcheado",
@@ -829,6 +841,9 @@ export const t = dict(
       riskTitle: "फ़र्मवेयर घड़ी को हमेशा के लिए खराब कर सकता है",
       riskDesc: "ये इमेज आधिकारिक नहीं हैं और रिकवरी की गारंटी नहीं है। कुछ भी फ़्लैश करने से पहले सीमाएं पढ़ें।",
       noFirmware: "अभी कोई फ़र्मवेयर नहीं है।",
+      nightlyTitle: "नाइटली बिल्ड",
+      nightlyOff: "नए बिल्ड रिलीज़ से पहले आज़माएं",
+      nightlyOn: "चालू: नए बिल्ड ड्राफ़्ट के रूप में दिखते हैं",
       kinds: {
         patched: {
           label: "पैच्ड स्टॉक",
