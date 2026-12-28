@@ -13,6 +13,7 @@
   import { WatchfaceList } from "../components/watchface-list";
   import { CreatorShelf } from "../components/creator-shelf";
   import { DEVICES, matchesDevice } from "../lib/devices";
+  import { collapseCreatorBursts } from "../lib/feed";
   import { FIGOS_DEVICE } from "$lib/modules/device/lib/figos";
   import { storeModel } from "$lib/modules/store/model";
   import { defaultAppsView, selectApps } from "$lib/modules/store/model/apps-view.model";
@@ -146,7 +147,7 @@
   const inView = (wf: RecordModel) =>
     matchesDevice(wf.device, $marketView.device) && wf.name.toLowerCase().includes(viewQuery);
 
-  const shown = $derived(
+  const sorted = $derived(
     (mine ? $myItems : $items.filter((wf) => Boolean(wf.owner)))
       .filter((wf) => !liked || likedIds.has(wf.id))
       .filter(inView)
@@ -158,6 +159,16 @@
             : b.created.localeCompare(a.created),
       ),
   );
+
+  // On the default "Newest" community shelf, collapse long consecutive bursts from one creator
+  // so rapid uploads don't bury other creators' faces. Search, Mine, Liked and other sorts keep
+  // every face visible.
+  const feed = $derived(
+    tab === "all" && $marketView.sort === "new" && !viewQuery
+      ? collapseCreatorBursts(sorted)
+      : { items: sorted, moreByOwner: new Map<string, number>() },
+  );
+  const shown = $derived(feed.items);
 
   // the creators view narrows the same way, but per rail: the search and device filter pick
   // which faces a creator shows, never the header's totals — a creator drops out only when
@@ -289,6 +300,7 @@
     {:else}
       <WatchfaceList
         items={visible}
+        moreByOwner={feed.moreByOwner}
         loading={mine ? $myLoading : $marketLoading}
         manage={mine}
         showAuthor={!mine}
