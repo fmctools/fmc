@@ -64,6 +64,8 @@ export const t = dict(
     localBuild: "Local build",
     localBuildDesc:
       "An app or App Loader .wp2app, or a firmware image, from your disk — through the same checks as the store. After a rebuild, Install again sends the new file.",
+    companionSettings:
+      "Only the app goes to the watch. Open this file in FMC Companion to change its settings.",
     anotherFile: "Another file",
     pickFile: "Pick a file",
     installAgain: "Install again",
@@ -189,6 +191,8 @@ export const t = dict(
       localBuild: "Локальная сборка",
       localBuildDesc:
         "Приложение или App Loader в .wp2app либо образ прошивки с диска — с теми же проверками, что и в магазине. После пересборки «Установить снова» отправит новый файл.",
+      companionSettings:
+        "На часы отправится только приложение. Для настройки откройте этот файл в FMC Companion.",
       anotherFile: "Другой файл",
       pickFile: "Выбрать файл",
       installAgain: "Установить снова",
@@ -312,6 +316,8 @@ export const t = dict(
       localBuild: "Локальна збірка",
       localBuildDesc:
         "Застосунок чи App Loader у .wp2app або образ прошивки з диска — з тими самими перевірками, що й у магазині. Після перезбирання «Встановити знову» надішле новий файл.",
+      companionSettings:
+        "На годинник надійде лише застосунок. Для налаштування відкрийте цей файл у FMC Companion.",
       anotherFile: "Інший файл",
       pickFile: "Вибрати файл",
       installAgain: "Встановити знову",
@@ -435,6 +441,8 @@ export const t = dict(
       localBuild: "Build local",
       localBuildDesc:
         "Una app o App Loader en .wp2app, o una imagen de firmware, desde tu disco — con las mismas comprobaciones que la tienda. Tras recompilar, Instalar de nuevo envía el archivo nuevo.",
+      companionSettings:
+        "Solo se envía la app al reloj. Abre este archivo en FMC Companion para configurarla.",
       anotherFile: "Otro archivo",
       pickFile: "Elegir archivo",
       installAgain: "Instalar de nuevo",
@@ -557,6 +565,8 @@ export const t = dict(
       localBuild: "लोकल बिल्ड",
       localBuildDesc:
         "आपकी डिस्क से कोई ऐप या App Loader .wp2app, या फ़र्मवेयर इमेज — स्टोर जैसी ही जांच के साथ। दोबारा बिल्ड करने के बाद, “फिर से इंस्टॉल करें” नई फ़ाइल भेजता है।",
+      companionSettings:
+        "घड़ी पर सिर्फ़ ऐप भेजा जाएगा। सेटिंग बदलने के लिए इस फ़ाइल को FMC Companion में खोलें।",
       anotherFile: "दूसरी फ़ाइल",
       pickFile: "फ़ाइल चुनें",
       installAgain: "फिर से इंस्टॉल करें",

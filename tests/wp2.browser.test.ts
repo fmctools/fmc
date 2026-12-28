@@ -1,7 +1,8 @@
 // What the App Loader stub reports about the watch (wp2.ts, Watch.readWp2): the three answers to
 // "which stub?" — none (stock), an old one, a versioned one — and the slot headers that decide
 // "installed" against "update available".
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
+import { bleModel, devModel } from "$lib/modules/device/model";
 import { Watch } from "$lib/modules/device/lib/ble";
 import { CMD, crc32 } from "$lib/modules/device/lib/ble-protocol";
 import {
@@ -12,6 +13,7 @@ import {
   parseStubReply,
   appModels,
   planInstall,
+  localPackage,
   samePackage,
   STUB_SLOT,
   SHELL_SLOT,
@@ -404,4 +406,97 @@ test("a Watch 3 Pro stub takes DATA on 0x90A9", async () => {
   await w.installPackage(pack("hello", 300), state({}, 3, MODEL_WP3));
   expect(sent).toContain(CMD.stubDataWp3);
   expect(sent).not.toContain(CMD.stubData);
+});
+
+const magic = new TextEncoder().encode("FMC1");
+
+function bundle(
+  plain: Uint8Array,
+  page = new TextEncoder().encode("<p>⚙</p>"),
+  size = page.length,
+) {
+  const data = new Uint8Array(plain.length + page.length + 8);
+
+  data.set(plain);
+  data.set(page, plain.length);
+  new DataView(data.buffer).setUint32(data.length - 8, size, true);
+  data.set(magic, data.length - 4);
+  return data;
+}
+
+test("Developer reads the current file on each install and hands off only the watch bytes", async () => {
+  const plain = await load(iconsUrl);
+  let data = bundle(plain);
+  const send = vi.fn();
+  const stop = bleModel.packageInstallRequested.watch(send);
+
+  vi.stubGlobal("showOpenFilePicker", async () => [
+    { getFile: async () => new File([data], "local.wp2app") },
+  ]);
+  try {
+    devModel.pickRequested();
+    await vi.waitFor(() => expect(devModel.$build.getState()?.hasSettings).toBe(true));
+    expect(send).not.toHaveBeenCalled();
+    devModel.installRequested();
+    await vi.waitFor(() => expect(send).toHaveBeenCalledWith(plain));
+    expect(send.mock.calls[0][0].buffer.byteLength).toBe(plain.length);
+
+    data = pack("rebuilt", 64);
+    devModel.installRequested();
+    await vi.waitFor(() => expect(send).toHaveBeenLastCalledWith(data));
+    expect(devModel.$build.getState()?.hasSettings).toBe(false);
+
+    data = bundle(data, Uint8Array.of(0xff));
+    devModel.installRequested();
+    await vi.waitFor(() => expect(devModel.$error.getState()).toMatch(/invalid settings/));
+    expect(send).toHaveBeenCalledTimes(2);
+  } finally {
+    stop();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("only local native apps accept settings, with exact byte lengths and valid UTF-8", async () => {
+  const app = pack("local", 64);
+  const icons = await load(iconsUrl);
+
+  for (const size of [1, 262144])
+    expect(localPackage(bundle(app, new Uint8Array(size)), crc32)).toEqual(app);
+  expect(() => planInstall(bundle(app), state({}), crc32)).toThrow(/widget/);
+  const badIcons = icons.slice();
+
+  badIcons[badIcons.length - 1] ^= 1;
+  for (const bad of [
+    bundle(pack("loader", 64, 1)),
+    bundle(pack("figos", 64, 3)),
+    bundle(pack("  ", 64)),
+    bundle(app, new Uint8Array()),
+    bundle(app, new Uint8Array(262145)),
+    bundle(app, Uint8Array.of(0xc3)),
+    bundle(app, undefined, 0xffffffff),
+    bundle(app, undefined, 1),
+    bundle(app).slice(0, -1),
+    bundle(badIcons),
+    bundle(icons.subarray(0, -1)),
+  ])
+    expect(() => localPackage(bad, crc32)).toThrow();
+});
+
+test("plain packages can end in FMC1 in the relocation table or icon pixels", async () => {
+  const app = pack("local", 64);
+
+  app.set(magic, app.length - 4);
+  const header = new DataView(app.buffer);
+
+  header.setUint32(48, crc32(app.subarray(64)), true);
+  header.setUint32(52, crc32(app.subarray(0, 52)), true);
+  const icons = await load(iconsUrl);
+  const end = (await load(strippedUrl)).length;
+
+  icons.set(magic, icons.length - 4);
+  new DataView(icons.buffer).setUint32(end + 8, crc32(icons.subarray(end + 12)), true);
+  for (const plain of [app, icons]) {
+    expect(localPackage(plain, crc32)).toBe(plain);
+    expect(localPackage(bundle(plain), crc32)).toEqual(plain);
+  }
 });

@@ -165,6 +165,55 @@ function trailerOk(t: Uint8Array, crc32: (d: Uint8Array) => number) {
   );
 }
 
+function fail(why: string): never {
+  throw new Error(`can't install this package: ${why}`);
+}
+
+function checkPackage(
+  data: Uint8Array,
+  crc32: (d: Uint8Array) => number,
+  source: "local" | "plain",
+) {
+  const pkg = parsePackageHeader(data);
+
+  if (!pkg) fail("not a .wp2app");
+  const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
+
+  if (crc32(data.subarray(0, 0x34)) !== dv.getUint32(0x34, true)) fail("header checksum");
+  if (dv.getUint16(4, true) !== 1) fail("unknown ABI");
+  const relocs = dv.getUint32(44, true);
+  const end = HEADER_SIZE + pkg.size + 4 * relocs;
+
+  if (pkg.size > APP_SIZE) fail("too big for its slot");
+  if (data.length < end) fail("truncated or padded");
+  if (crc32(data.subarray(HEADER_SIZE, end)) !== pkg.crc) fail("body checksum");
+
+  // A complete body or valid widget trailer can itself end in FMC1. Plain always wins.
+  if (data.length > end && !trailerOk(data.subarray(end), crc32)) {
+    if (source !== "local" || new TextDecoder().decode(data.subarray(-4)) !== "FMC1")
+      fail("broken widget icon trailer");
+    const size = dv.getUint32(data.length - 8, true);
+    const start = data.length - 8 - size;
+
+    if (pkg.kind !== 0 || !pkg.name.trim() || size < 1 || size > 262144 || start < end)
+      fail("invalid settings bundle");
+    if (start !== end && !trailerOk(data.subarray(end, start), crc32))
+      fail("broken widget icon trailer");
+    try {
+      new TextDecoder("utf-8", { fatal: true }).decode(data.subarray(start, -8));
+    } catch {
+      fail("invalid settings bundle");
+    }
+    data = data.slice(0, start);
+  }
+  return { pkg, relocs, end, data };
+}
+
+/** Developer files alone may include a Companion page. Keep it out of the install buffer. */
+export function localPackage(data: Uint8Array, crc32: (d: Uint8Array) => number) {
+  return checkPackage(data, crc32, "local").data;
+}
+
 /**
  * The stub's own checks (wp2-core pkg.rs: parse_header, check_slot, the body CRC), run before a
  * byte goes out so a package that would be refused at the end isn't sent first. Returns the slot
@@ -173,31 +222,12 @@ function trailerOk(t: Uint8Array, crc32: (d: Uint8Array) => number) {
  * stub before 10 without its widget icon trailer.
  */
 export function planInstall(data: Uint8Array, state: Wp2State, crc32: (d: Uint8Array) => number) {
-  const fail = (why: string) => {
-    throw new Error(`can't install this package: ${why}`);
-  };
-  const h = parsePackageHeader(data);
-
-  if (!h) fail("not a .wp2app");
-  const pkg = h!;
-  const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
-
-  if (crc32(data.subarray(0, 0x34)) !== dv.getUint32(0x34, true)) fail("header checksum");
-  if (dv.getUint16(4, true) !== 1) fail("unknown ABI");
+  const { pkg, relocs, end } = checkPackage(data, crc32, "plain");
   const maxMinor = state.stub.abiMinor ?? DEFAULT_ABI_MINOR;
 
   if (pkg.abiMinor > maxMinor)
     fail(`it needs app ABI 1.${pkg.abiMinor}, the watch's App Loader takes up to 1.${maxMinor}`);
-  const relocs = dv.getUint32(44, true);
-
-  if (pkg.size > (pkg.kind === 1 ? loaderSize(state.stub.version) : APP_SIZE))
-    fail("too big for its slot");
-  const end = HEADER_SIZE + pkg.size + 4 * relocs;
-
-  if (data.length < end) fail("truncated or padded");
-  if (data.length > end && !trailerOk(data.subarray(end), crc32))
-    fail("broken widget icon trailer");
-  if (crc32(data.subarray(HEADER_SIZE, end)) !== pkg.crc) fail("body checksum");
+  if (pkg.kind === 1 && pkg.size > loaderSize(state.stub.version)) fail("too big for its slot");
   const body = state.stub.version < STUB_TRAILER ? data.subarray(0, end) : data;
 
   let slot: number;
