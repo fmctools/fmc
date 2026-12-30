@@ -13,6 +13,8 @@ import {
   appModels,
   planInstall,
   samePackage,
+  loaderOnWatch,
+  OWN_LOADER_STUB,
   STUB_SLOT,
   SHELL_SLOT,
   type Wp2State,
@@ -404,4 +406,21 @@ test("a Watch 3 Pro stub takes DATA on 0x90A9", async () => {
   await w.installPackage(pack("hello", 300), state({}, 3, MODEL_WP3));
   expect(sent).toContain(CMD.stubDataWp3);
   expect(sent).not.toContain(CMD.stubData);
+});
+
+test("the store's App Loader against the watch's: the version, then the build", () => {
+  const h = (version: number, crc: number) =>
+    parsePackageHeader(header("loader", version, crc, 1))!;
+  const on = (stub: number, loader: ReturnType<typeof h> | null) =>
+    loaderOnWatch({ stub: { version: stub, abiMinor: 4, model: 1 }, loader, apps: {} }, h(11, 1));
+
+  for (const stub of [OWN_LOADER_STUB - 1, OWN_LOADER_STUB]) {
+    expect(on(stub, null)).toBe("update");
+    expect(on(stub, h(10, 2))).toBe("update");
+    expect(on(stub, h(11, 1))).toBe("installed");
+    expect(on(stub, h(12, 2))).toBe(null);
+  }
+  expect(on(OWN_LOADER_STUB - 1, h(11, 2))).toBe("update");
+  // the firmware's own build, or the store's with the phone's app order in it
+  expect(on(OWN_LOADER_STUB, h(11, 2))).toBe("installed");
 });

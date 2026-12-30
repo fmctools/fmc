@@ -7,6 +7,7 @@ import { combine, createEvent, createStore, sample, type Effect, type StoreValue
 import {
   isFigos,
   KIND_WASM,
+  loaderOnWatch,
   samePackage,
   type Wp2Package,
   type Wp2State,
@@ -311,7 +312,7 @@ sample({
 // a firmware record against the watch: null when there's nothing to say — no watch, a stock
 // watch, another watch's record, an image without the stub (every stock image), or an older one
 // than the watch runs. A loader record is
-// compared by its build (CRC) with the loader in slot L; an image by its `stub` number.
+// compared with the loader in slot L (loaderOnWatch); an image by its `stub` number.
 const stubState = (
   wp2: Wp2State | "stock" | null,
   rec: RecordModel | null,
@@ -323,7 +324,7 @@ const stubState = (
     const h = loaders[rec.id];
 
     if (!wp2 || wp2 === "stock" || !h) return null;
-    return wp2.loader && samePackage(wp2.loader, h) ? "installed" : "update";
+    return loaderOnWatch(wp2, h);
   }
   const stub = Number(rec.stub) || 0;
 

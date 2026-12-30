@@ -31,8 +31,9 @@ The catalog itself isn't checked — a PocketBase hook for it was tried and roll
 (`Watch.installPackage`: BEGIN/DATA/END to the wp2-apps stub, checked first by `planInstall` in
 `wp2.ts` the way the stub checks it) writes only the App Loader's files, never the firmware. The
 store reads what the watch runs (`Watch.readWp2`: INFO to the stub — a stock watch doesn't
-answer) and badges apps and firmware "Installed" / "Update": an app or the App Loader by its
-build CRC against the catalog package's header, firmware by the record's `stub` number against
+answer) and badges apps and firmware "Installed" / "Update": an app by its
+build CRC against the catalog package's header, the App Loader by its version, then its build
+(`loaderOnWatch`: firmware from stub 58 on brings its own), firmware by the record's `stub` number against
 the stub's reported release. The App Loader record (`kind: loader`) sits on the firmware shelf
 but never goes down the OTA path. A detail page is one action block — a red at-your-own-risk
 plate for firmware, Download and Install, one progress bar — with everything else folded under
