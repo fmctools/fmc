@@ -84,7 +84,10 @@ export const installRequested = createEvent();
 export const riskAcceptedSet = createEvent<boolean>();
 
 const $handle = createStore<FileSystemFileHandle | null>(null);
-export const $build = createStore<LocalBuild | null>(null);
+// Keep the handle for a retry, but don't recommend opening a failed rebuild in Companion.
+export const $build = createStore<LocalBuild | null>(null).on(readFx.fail, (build) =>
+  build?.hasSettings ? { ...build, hasSettings: false } : build,
+);
 // an image can brick the watch: the tick, as on the firmware page — kept across reinstalls of
 // the same file, asked again for the next one
 export const $riskAccepted = createStore(false);

@@ -2,6 +2,8 @@
 // "which stub?" — none (stock), an old one, a versioned one — and the slot headers that decide
 // "installed" against "update available".
 import { expect, test, vi } from "vitest";
+import { render } from "vitest-browser-svelte";
+import DevSheet from "$lib/modules/device/components/dev-sheet.svelte";
 import { bleModel, devModel } from "$lib/modules/device/model";
 import { Watch } from "$lib/modules/device/lib/ble";
 import { CMD, crc32 } from "$lib/modules/device/lib/ble-protocol";
@@ -145,8 +147,12 @@ function pack(
   abiMinor = 3,
   model = 0,
   head = new Uint8Array(),
+  relocs = 2,
 ) {
-  const body = new Uint8Array(size + 8).map((_, i) => (i * 31) & 0xff); // image + 2 relocs
+  const body = new Uint8Array(size + 4 * relocs).map((_, i) => (i * 31) & 0xff);
+  const table = new DataView(body.buffer, size);
+
+  for (let i = 0; i < relocs; i++) table.setUint32(i * 4, i * 4, true);
 
   body.set(head); // the image's first bytes: an app_features! record
   const h = new Uint8Array(64);
@@ -159,7 +165,7 @@ function pack(
   h.set(new TextEncoder().encode(name), 8);
   dv.setUint32(32, 1, true);
   dv.setUint32(36, size, true);
-  dv.setUint32(44, 2, true);
+  dv.setUint32(44, relocs, true);
   dv.setUint32(48, crc32(body), true);
   dv.setUint32(0x34, crc32(h.subarray(0, 0x34)), true);
   h[0x38] = model; // a loader's model, outside the header CRC
@@ -441,16 +447,24 @@ test("Developer reads the current file on each install and hands off only the wa
     await vi.waitFor(() => expect(send).toHaveBeenCalledWith(plain));
     expect(send.mock.calls[0][0].buffer.byteLength).toBe(plain.length);
 
+    devModel.panelOpened();
+    const screen = await render(DevSheet);
+
+    expect(screen.container.textContent).toContain("FMC Companion");
+    data = bundle(plain, Uint8Array.of(0xff));
+    devModel.installRequested();
+    await vi.waitFor(() => expect(devModel.$error.getState()).toMatch(/invalid settings/));
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(screen.container.textContent).not.toContain("FMC Companion");
+
     data = pack("rebuilt", 64);
     devModel.installRequested();
     await vi.waitFor(() => expect(send).toHaveBeenLastCalledWith(data));
     expect(devModel.$build.getState()?.hasSettings).toBe(false);
 
-    data = bundle(data, Uint8Array.of(0xff));
-    devModel.installRequested();
-    await vi.waitFor(() => expect(devModel.$error.getState()).toMatch(/invalid settings/));
     expect(send).toHaveBeenCalledTimes(2);
   } finally {
+    devModel.panelClosed();
     stop();
     vi.unstubAllGlobals();
   }
@@ -482,8 +496,8 @@ test("only local native apps accept settings, with exact byte lengths and valid 
     expect(() => localPackage(bad, crc32)).toThrow();
 });
 
-test("plain packages can end in FMC1 in the relocation table or icon pixels", async () => {
-  const app = pack("local", 64);
+test("plain packages can end in FMC1 in the image or icon pixels", async () => {
+  const app = pack("local", 64, 0, 3, 0, undefined, 0);
 
   app.set(magic, app.length - 4);
   const header = new DataView(app.buffer);
@@ -499,4 +513,38 @@ test("plain packages can end in FMC1 in the relocation table or icon pixels", as
     expect(localPackage(plain, crc32)).toBe(plain);
     expect(localPackage(bundle(plain), crc32)).toEqual(plain);
   }
+});
+
+test("native header and relocation checks still apply with correct checksums and settings", () => {
+  for (const [at, value] of [
+    [8, 0xff], // invalid UTF-8
+    [31, 1], // nonzero name padding
+    [40, 64], // entry outside image
+    [56, 2], // loader model on an app
+    [132, 0], // repeated offset
+    [132, 61], // relocation crosses the image boundary
+  ]) {
+    const app = pack("local", 64);
+    const header = new DataView(app.buffer);
+
+    app[at] = value;
+    header.setUint32(48, crc32(app.subarray(64)), true);
+    header.setUint32(52, crc32(app.subarray(0, 52)), true);
+    expect(() => localPackage(bundle(app), crc32)).toThrow(/invalid package/);
+    expect(() => planInstall(app, state({}), crc32)).toThrow(/invalid package/);
+  }
+  expect(() => localPackage(bundle(pack("local", 7)), crc32)).toThrow(/invalid package/);
+});
+
+test("BEGIN size applies after removing settings and legacy widget icons", async () => {
+  const app = pack("large", 131072, 0, 3, 0, undefined, 32768);
+  const icons = (await load(iconsUrl)).subarray((await load(strippedUrl)).length);
+  const file = new Uint8Array(app.length + icons.length);
+
+  file.set(app);
+  file.set(icons, app.length);
+  const plain = localPackage(bundle(file), crc32);
+
+  expect(planInstall(plain, state({}, 3, MODEL_WP2, 9), crc32).body.length).toBe(app.length);
+  expect(() => planInstall(plain, state({}, 3, MODEL_WP2, 10), crc32)).toThrow(/too big/);
 });

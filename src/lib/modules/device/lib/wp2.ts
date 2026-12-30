@@ -169,6 +169,14 @@ function fail(why: string): never {
   throw new Error(`can't install this package: ${why}`);
 }
 
+function checkUtf8(bytes: Uint8Array, reason: string) {
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    fail(reason);
+  }
+}
+
 function checkPackage(
   data: Uint8Array,
   crc32: (d: Uint8Array) => number,
@@ -186,6 +194,25 @@ function checkPackage(
 
   if (pkg.size > APP_SIZE) fail("too big for its slot");
   if (data.length < end) fail("truncated or padded");
+  if (pkg.kind === 0) {
+    // wp2-core parse_header and check_slot. The reserved bytes are outside the header CRC.
+    const name = data.subarray(8, 32);
+    const nul = name.indexOf(0);
+
+    if (nul <= 0 || name.subarray(nul).some(Boolean) || data.subarray(56, 64).some(Boolean))
+      fail("invalid package");
+    checkUtf8(name, "invalid package");
+    if (dv.getUint32(40, true) >= pkg.size || relocs * 4 > pkg.size) fail("invalid package");
+    let previous = -1;
+
+    for (let at = HEADER_SIZE + pkg.size; at < end; at += 4) {
+      const offset = dv.getUint32(at, true);
+
+      if (offset <= previous || offset + 4 > pkg.size) fail("invalid package");
+      previous = offset;
+    }
+  }
+
   if (crc32(data.subarray(HEADER_SIZE, end)) !== pkg.crc) fail("body checksum");
 
   // A complete body or valid widget trailer can itself end in FMC1. Plain always wins.
@@ -199,11 +226,7 @@ function checkPackage(
       fail("invalid settings bundle");
     if (start !== end && !trailerOk(data.subarray(end, start), crc32))
       fail("broken widget icon trailer");
-    try {
-      new TextDecoder("utf-8", { fatal: true }).decode(data.subarray(start, -8));
-    } catch {
-      fail("invalid settings bundle");
-    }
+    checkUtf8(data.subarray(start, -8), "invalid settings bundle");
     data = data.slice(0, start);
   }
   return { pkg, relocs, end, data };
@@ -230,6 +253,8 @@ export function planInstall(data: Uint8Array, state: Wp2State, crc32: (d: Uint8A
   if (pkg.kind === 1 && pkg.size > loaderSize(state.stub.version)) fail("too big for its slot");
   const body = state.stub.version < STUB_TRAILER ? data.subarray(0, end) : data;
 
+  // BEGIN limits the transferred file, including any icons kept for this stub.
+  if (pkg.kind === 0 && body.length > HEADER_SIZE + 2 * APP_SIZE) fail("too big for its slot");
   let slot: number;
 
   // figOS takes figOS apps and nothing else; any other stub takes no figOS app
