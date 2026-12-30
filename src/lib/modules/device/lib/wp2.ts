@@ -123,6 +123,20 @@ export function appModels(data: Uint8Array): number {
 /** Is the catalog's build the one on the watch? Same name, same image. */
 export const samePackage = (a: Wp2Package, b: Wp2Package) => a.name === b.name && a.crc === b.crc;
 
+/** From this stub on every firmware but figOS brings its own App Loader and puts it over an older one at boot. */
+export const OWN_LOADER_STUB = 58;
+
+/**
+ * The store's App Loader against the watch's. An older one is never an update: a firmware with a newer
+ * one of its own would put that back. Another build of the same version is one, unless the firmware
+ * brought it.
+ */
+export function loaderOnWatch(s: Wp2State, store: Wp2Package): "installed" | "update" | null {
+  if (!s.loader || store.version > s.loader.version) return "update";
+  if (store.version < s.loader.version) return null;
+  return samePackage(s.loader, store) || s.stub.version >= OWN_LOADER_STUB ? "installed" : "update";
+}
+
 // ---- installing ----
 
 export const STATUS_NAMES = [
