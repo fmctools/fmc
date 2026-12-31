@@ -12,6 +12,7 @@
   import { marketModel } from "../model";
   import { WatchfaceList } from "../components/watchface-list";
   import { CreatorShelf } from "../components/creator-shelf";
+  import { SuggestionInbox } from "../components/suggestion-inbox";
   import { DEVICES, matchesDevice } from "../lib/devices";
   import { FIGOS_DEVICE } from "$lib/modules/device/lib/figos";
   import { storeModel } from "$lib/modules/store/model";
@@ -281,6 +282,7 @@
       if (!restoring && scroller) marketViewPatched({ scrollTop: scroller.scrollTop });
     }}
   >
+    {#if tab !== "liked"}<SuggestionInbox />{/if}
     {#if tab === "all"}<CompanionPromo />{/if}
     {#if figos}
       <WatchfaceList apps items={figosFaces} loading={$appsLoading} empty={$t.emptyFigos} />

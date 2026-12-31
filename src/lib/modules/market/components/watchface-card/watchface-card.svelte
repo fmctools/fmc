@@ -7,6 +7,7 @@
   import { Avatar } from "$lib/shared/components/avatar";
   import { compact } from "$lib/shared/lib/format";
   import { deviceLabel } from "../../lib/devices";
+  import { creditHref, forkCredit } from "../../lib/forks";
   import { t } from "../../i18n";
 
   interface Props {
@@ -52,6 +53,8 @@
   // "" for a face that doesn't claim a device — most of the marketplace predates the field
   const device = $derived(app ? "figOS" : deviceLabel(wf.device));
 
+  const credit = $derived(forkCredit(wf));
+
   const href = $derived(app ? `/apps/${wf.id}` : `/market/${wf.id}`);
 
   const preview = $derived(
@@ -85,6 +88,19 @@
   {:else if app && wf.author}
     <span class="author type-small"><span>{wf.author}</span></span>
   {/if}
+  {#if credit}
+    {@const author = credit.author || $t.unknown}
+    <!-- whose face it was, in a word: the full line is the tooltip and the face's own page -->
+    <a
+      class="author type-small"
+      href={creditHref(credit)}
+      title={$t.forkOf(credit.face?.name, author)}
+      aria-label={$t.forkOf(credit.face?.name, author)}
+    >
+      <Icon name="fork_right" size={18} />
+      <span>{author}</span>
+    </a>
+  {/if}
   <div class="footer">
     <div class="stats">
       <span class="stat type-caption" title={$t.downloads}>
@@ -111,7 +127,9 @@
       {/if}
     </div>
     {#if manage}
-      <Badge>{wf.published ? $t.published : $t.draft}</Badge>
+      <Badge>
+        {wf.published ? $t.published : ($t.suggestionStatus[wf.suggestion as string] ?? $t.draft)}
+      </Badge>
     {:else if wf.type}
       <Badge>{wf.type}</Badge>
     {/if}

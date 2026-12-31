@@ -680,7 +680,7 @@
                   ? $t.saveChangesHint
                   : $t.saveDraftHint}
           >
-            <Button size="small" kind="ghost" onClick={saveDraft} disabled={$saving || $foreignWf}>
+            <Button size="small" kind="ghost" onClick={saveDraft} disabled={$saving}>
               <Icon name="save" size={20} />
               <span class="btn-label"
                 >{$saving ? $t.saving : isPublishedMine ? $t.update : $t.save}</span
@@ -691,12 +691,7 @@
             class="tool-slot"
             title={$foreignWf ? $t.foreignHint : isPublishedMine ? $t.editDetailsHint : $t.publish}
           >
-            <Button
-              size="small"
-              kind="ghost"
-              onClick={() => publishDialogOpened()}
-              disabled={$foreignWf}
-            >
+            <Button size="small" kind="ghost" onClick={() => publishDialogOpened()}>
               <Icon name={isPublishedMine ? "edit_note" : "cloud_upload"} size={20} />
               <span class="btn-label">{isPublishedMine ? $t.details : $t.publish}</span>
             </Button>

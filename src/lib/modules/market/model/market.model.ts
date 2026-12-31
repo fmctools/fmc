@@ -14,6 +14,7 @@ import { parseBin } from "$lib/modules/editor/core/format";
 import { fromLegacy, type Doc } from "$lib/modules/editor/core/document/doc";
 import { decodeAssets } from "$lib/modules/editor/core/render/pixels";
 import type { ImageStore } from "$lib/modules/editor/core/render/canvas";
+import { creditFrom, forkCredit } from "../lib/forks";
 import { topCreators } from "../lib/top-creators";
 import * as marketApi from "./market.api";
 import { t } from "../i18n";
@@ -33,14 +34,16 @@ export const $openedWf = createStore<RecordModel | null>(null);
 // else's design should still count as a download. Cleared on New/drag-drop import (faceDetached),
 // which have no backing record at all.
 export const $loadedWf = createStore<RecordModel | null>(null);
-// Someone else's (or the stock catalog's) watchface, open in the editor: editing, flashing and
-// exporting the .bin are all fine, uploading it under a new owner is not — that's how the
-// marketplace filled up with copies of the same dial. Starting from it deliberately still
-// works: export the .bin and open that file, which detaches the record (faceDetached).
-export const $foreignWf = combine(
-  $loadedWf,
-  $openedWf,
-  (loaded, opened) => Boolean(loaded) && !opened,
+// Someone else's watchface, open in the editor: saving it makes a fork, which credits the
+// original's author. ponytail: only a face opened from its record is known to be someone's —
+// a downloaded .bin opened as a file has no record (faceDetached) and saves without credit.
+// Upgrade path: a hash of each published .bin on the server, matched on create.
+export const $foreignWf = combine($loadedWf, $openedWf, (loaded, opened) =>
+  opened ? null : loaded,
+);
+/** Whom the open face credits, or will once it's saved — the publish dialog says so. */
+export const $forkCredit = combine($openedWf, $foreignWf, (opened, foreign) =>
+  opened ? forkCredit(opened) : foreign && creditFrom(foreign),
 );
 // editor.svelte's "Save" and PublishDialog's "Publish" both hit saveFx but need different
 // done/error handling (Publish also navigates + closes the dialog) and are mounted on the same
@@ -54,22 +57,41 @@ export interface PublishForm {
   name: string;
   description: string;
   device: string;
+  /** Where a fork goes: to the original's author as its next version, or out as a face of its own.
+   *  "own" for anything that isn't a fork. */
+  as: "suggestion" | "own";
+  /** What a suggestion changes, for that author. */
+  note: string;
 }
-export const $publishForm = createStore<PublishForm>({ name: "", description: "", device: "" });
+export const $publishForm = createStore<PublishForm>({
+  name: "",
+  description: "",
+  device: "",
+  as: "own",
+  note: "",
+});
 // an already-published own face reopens the dialog to edit its details rather than to publish
 export const $publishEditing = combine(
   $openedWf,
   authModel.$user,
   (wf, user) => Boolean(wf?.published) && wf?.owner === user?.id,
 );
+// a fork that isn't out yet, of a face that still is, by somebody else
+export const $canSuggest = combine(
+  $forkCredit,
+  $publishEditing,
+  authModel.$user,
+  (credit, editing, user) =>
+    Boolean(credit?.face && user && credit.authorId !== user.id) && !editing,
+);
 // A first publish has to say which watch it's for — no default on purpose: the editor renders
 // both watches identically, so a guess would re-create the mislabelling the field exists to end.
 // Editing details doesn't insist: most published faces predate the field, and fixing a typo in
 // one shouldn't be held hostage to it.
-export const $publishReady = combine(
-  $publishForm,
-  $publishEditing,
-  (form, editing) => Boolean(form.name.trim()) && (editing || Boolean(form.device)),
+export const $publishReady = combine($publishForm, $publishEditing, (form, editing) =>
+  form.as === "suggestion"
+    ? Boolean(form.note.trim())
+    : Boolean(form.name.trim()) && (editing || Boolean(form.device)),
 );
 // marketLoadRequested fires on every market.svelte mount — load the catalog once per session,
 // a page revisit reuses $items; reloading needs a full page refresh (or removeFx's own reload below)
@@ -132,6 +154,10 @@ export const $marketView = createStore<MarketView>({
 });
 
 export const $myItems = createStore<RecordModel[]>([]);
+// new versions of the signed-in user's faces, waiting for their answer
+export const $suggestions = createStore<RecordModel[]>([]);
+export const $answering = marketApi.answerSuggestionFx.pending;
+export const $publishToggling = marketApi.togglePublishFx.pending;
 export const $marketErr = createStore("");
 // the snackbar's × / swipe / timeout
 export const marketErrDismissed = createEvent();
@@ -170,6 +196,7 @@ export const myLoadRequested = createEvent<string>();
 export const profileLoadRequested = createEvent<string>();
 export const removeRequested = createEvent<RecordModel>();
 export const publishToggleRequested = createEvent<RecordModel>();
+export const suggestionAnswered = createEvent<marketApi.SuggestionAnswer>();
 export const openedWfSet = createEvent<RecordModel | null>();
 // fired by the component on New / drag-drop import — the loaded face has no backing record
 export const faceDetached = createEvent();
@@ -229,17 +256,20 @@ export const $installing = combine(
   bleModel.$flashing,
   (fetching, flashing) => fetching || flashing,
 );
-// resolves openedId from $openedWf so the api layer doesn't need to know about model state
+// resolves openedId/forkedFrom from what's open so the api layer doesn't need to know about
+// model state
 const saveFx = attach({
-  source: $openedWf,
+  source: { opened: $openedWf, foreign: $foreignWf },
   effect: marketApi.saveFx,
-  mapParams: (p: marketApi.SavePayload, opened) => ({
+  mapParams: (p: marketApi.SavePayload, { opened, foreign }) => ({
     ...p,
     openedId: opened && opened.owner === p.ownerId ? opened.id : undefined,
+    forkedFrom: foreign?.id,
   }),
 });
 export const $savePending = saveFx.pending;
 const navigateToMarketFx = createEffect(() => goto("/"));
+const navigateToFaceFx = createEffect((id: string) => goto(`/market/${id}`));
 // `mine` is the caller's existing like, resolved from $likes when the click lands (see the
 // likeToggleRequested sample) — before the optimistic update rewrites $likes. It rides along
 // in the params so a failed request can put that very record back.
@@ -370,6 +400,77 @@ sample({
   clock: publishToggleRequested,
   target: marketApi.togglePublishFx,
 });
+// published from its own page (a declined suggestion going out as a fork): show it as it is now
+sample({
+  clock: marketApi.togglePublishFx.doneData,
+  source: $watchface,
+  filter: (wf, r) => wf?.id === r.id && r.published,
+  fn: (_, r) => r,
+  target: $watchface,
+});
+
+// linked to its original by a moderator (link.model): the page shows the credit, and the shelf is
+// fetched again because the face's own forks may have moved with it
+sample({
+  clock: marketApi.linkOriginalFx.doneData,
+  source: $watchface,
+  filter: (wf, r) => wf?.id === r.id,
+  fn: (_, r) => r,
+  target: $watchface,
+});
+sample({
+  clock: marketApi.linkOriginalFx.done,
+  target: marketApi.loadMarketFx,
+});
+
+// ---- suggestions ----
+// asked for on every visit to the shelf, where the inbox is. A failure stays quiet: it isn't
+// what the page was opened for
+sample({
+  clock: [marketLoadRequested, authModel.$user],
+  source: authModel.$user,
+  filter: Boolean,
+  fn: (user) => user.id,
+  target: marketApi.loadSuggestionsFx,
+});
+sample({
+  clock: marketApi.loadSuggestionsFx.doneData,
+  target: $suggestions,
+});
+sample({
+  clock: authModel.$user,
+  filter: (user) => !user,
+  fn: () => [],
+  target: $suggestions,
+});
+sample({
+  clock: suggestionAnswered,
+  target: marketApi.answerSuggestionFx,
+});
+sample({
+  clock: marketApi.answerSuggestionFx.done,
+  source: $suggestions,
+  fn: (list, { params }) => list.filter((s) => s.id !== params.wf.id),
+  target: $suggestions,
+});
+// an accepted one is on the author's own face now, with new art for the shelf; a declined one is
+// no longer theirs to see
+sample({
+  clock: marketApi.answerSuggestionFx.done,
+  filter: ({ params }) => params.answer === "accept",
+  fn: ({ params }) => params.wf.forked_from as string,
+  target: navigateToFaceFx,
+});
+sample({
+  clock: marketApi.answerSuggestionFx.done,
+  filter: ({ params }) => params.answer === "accept",
+  target: marketApi.loadMarketFx,
+});
+sample({
+  clock: marketApi.answerSuggestionFx.done,
+  filter: ({ params }) => params.answer === "decline",
+  target: navigateToMarketFx,
+});
 
 sample({
   clock: openedWfSet,
@@ -454,6 +555,15 @@ sample({
   fn: ({ wf }) => wf,
   target: $loadedWf,
 });
+// signing in or out with a face open changes whose it is: your own must not become a fork of
+// itself, nor someone else's be saved as if it were yours
+sample({
+  clock: authModel.$user,
+  source: $loadedWf,
+  filter: Boolean,
+  fn: (wf, user) => (user && wf.owner === user.id ? wf : null),
+  target: openedWfSet,
+});
 // the record id doubles as the key the editor stores this face's layer names under
 sample({
   clock: openInEditorFx.doneData,
@@ -494,22 +604,9 @@ sample({
   target: $myItems,
 });
 
-// the two buttons are disabled for a foreign face (see $foreignWf), but the rule lives here —
-// a component can't be the thing that enforces it. A dropped save says so instead of looking
-// like a dead button: silently swallowing the click is how "it just doesn't save" bugs start.
 sample({
   clock: [saveDraftRequested, publishRequested],
-  source: $foreignWf,
-  filter: (foreign) => !foreign,
-  fn: (_foreign, p) => p,
   target: saveFx,
-});
-sample({
-  clock: [saveDraftRequested, publishRequested],
-  source: { foreign: $foreignWf, t },
-  filter: ({ foreign }) => Boolean(foreign),
-  fn: ({ t: tr }) => tr.foreignFace,
-  target: editorModel.errored,
 });
 
 sample({
@@ -544,14 +641,26 @@ sample({
 });
 
 // the form starts from the record when there is one — otherwise re-publishing would wipe the
-// description with "" and drop the device the face already carries
+// description with "" and drop the device the face already carries. A fork takes the original's
+// device, the words are its author's own to write — and is offered to that original first, unless
+// that was already answered.
 sample({
   clock: publishDialogOpened,
-  source: { wf: $openedWf, doc: editorModel.$doc },
-  fn: ({ wf, doc }): PublishForm => ({
+  source: {
+    wf: $openedWf,
+    foreign: $foreignWf,
+    doc: editorModel.$doc,
+    canSuggest: $canSuggest,
+  },
+  fn: ({ wf, foreign, doc, canSuggest }): PublishForm => ({
     name: wf?.name || doc?.name || "Custom",
     description: wf?.description ?? "",
-    device: typeof wf?.device === "string" ? wf.device : "",
+    device: (wf ?? foreign)?.device ?? "",
+    as:
+      canSuggest && wf?.suggestion !== "accepted" && wf?.suggestion !== "declined"
+        ? "suggestion"
+        : "own",
+    note: wf?.fork_note ?? "",
   }),
   target: $publishForm,
 });
@@ -587,10 +696,18 @@ sample({
 });
 
 sample({
-  clock: saveFx.done,
+  clock: saveFx.doneData,
   source: $saveKind,
-  filter: (k) => k === "publish",
+  filter: (k, r) => k === "publish" && r.suggestion !== "pending",
   target: navigateToMarketFx,
+});
+// a suggestion isn't on the shelf: its own page says it's waiting
+sample({
+  clock: saveFx.doneData,
+  source: $saveKind,
+  filter: (k, r) => k === "publish" && r.suggestion === "pending",
+  fn: (_, r) => r.id,
+  target: navigateToFaceFx,
 });
 
 sample({
@@ -667,6 +784,8 @@ sample({
     toggleLikeFx.failData,
     marketApi.removeFx.failData,
     marketApi.togglePublishFx.failData,
+    marketApi.answerSuggestionFx.failData,
+    marketApi.linkOriginalFx.failData,
   ],
   // ClientResponseError.isAbort — the SDK auto-cancels a request when an identical one is
   // fired (same collection+params), so the "loser" is never a real failure: a newer identical

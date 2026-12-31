@@ -6,11 +6,15 @@
   import { Menu, MenuItem } from "$lib/shared/components/menu";
   import { Skeleton } from "$lib/shared/components/skeleton";
   import { downloadUrl, fileUrl } from "$lib/shared/api";
+  import type { RecordModel } from "pocketbase";
   import { authModel } from "$lib/modules/auth/model";
   import { bleModel } from "$lib/modules/device/model";
-  import { marketModel } from "../model";
+  import { linkModel, marketModel } from "../model";
   import { faceTitle } from "$lib/shared/seo";
+  import { ForkCredit } from "../components/fork-credit";
+  import { LinkDialog } from "../components/link-dialog";
   import { LiveDial } from "../components/live-dial";
+  import { SuggestionPanel } from "../components/suggestion-panel";
   import { BackBtn } from "$lib/shared/components/back-btn";
   import { Page } from "$lib/shared/components/page";
   import { Prose } from "$lib/shared/components/prose";
@@ -18,6 +22,7 @@
   import { StatStrip } from "$lib/shared/components/stat-strip";
   import { compact, day } from "$lib/shared/lib/format";
   import { deviceLabel } from "../lib/devices";
+  import { forkCredit } from "../lib/forks";
   import { t } from "../i18n";
   import { t as deviceT } from "$lib/modules/device/i18n";
 
@@ -46,6 +51,7 @@
     removeRequested,
     publishToggleRequested,
   } = marketModel;
+  const { $canLink: canLink, linkOpened, unlinkRequested } = linkModel;
   const {
     $bleInfo: bleInfo,
     $bleStatus: bleStatus,
@@ -62,11 +68,23 @@
   const wf = $derived($watchface);
   const device = $derived(deviceLabel(wf?.device));
   const owner = $derived(wf?.expand?.owner);
+  const credit = $derived(wf && forkCredit(wf));
+  // saving someone else's face makes a fork of it, and saving takes an account: a guest just edits
+  const forks = $derived(Boolean($user && wf && wf.owner !== $user.id));
+  // somebody's new version of the signed-in user's face, for them to answer
+  const reviewing = $derived(
+    wf?.suggestion === "pending" && Boolean($user) && wf.forked_author === $user?.id,
+  );
+  const contributors = $derived<RecordModel[]>(wf?.expand?.contributors ?? []);
   const likeCount = $derived($likes.filter((l) => l.watchface === id).length);
   const liked = $derived($likes.some((l) => l.watchface === id && l.user === $user?.id));
 
   function remove() {
     if (wf && confirm($t.confirmDelete(wf.name))) removeRequested(wf);
+  }
+
+  function unlink() {
+    if (wf && confirm($t.confirmUnlink(wf.name))) unlinkRequested(wf);
   }
 
   // ponytail: Web Share where it exists, clipboard everywhere else — no share-sheet dependency
@@ -135,6 +153,18 @@
                   {$t.unpublish}
                 </MenuItem>
               {/if}
+              {#if $canLink}
+                <MenuItem onClick={() => linkOpened(wf)}>
+                  <Icon name="link" size={20} />
+                  {$t.linkToOriginal}
+                </MenuItem>
+                {#if credit}
+                  <MenuItem onClick={unlink}>
+                    <Icon name="link_off" size={20} />
+                    {$t.unlinkOriginal}
+                  </MenuItem>
+                {/if}
+              {/if}
               <MenuItem danger onClick={remove}>
                 <Icon name="delete" size={20} />
                 {$t.delete}
@@ -186,13 +216,32 @@
               {#if wf.type}<Badge>{wf.type}</Badge>{/if}
               {#if device}<Badge quiet>{device}</Badge>{/if}
             </div>
+            {#if credit}<ForkCredit {credit} />{/if}
+            {#if contributors.length}
+              <p class="contributors type-small">
+                <Icon name="group" size={18} />
+                {$t.changesBy}
+                {#each contributors as c (c.id)}
+                  <a href="/user/{c.id}">{c.name || $t.unknown}</a>
+                {/each}
+              </p>
+            {/if}
           </header>
+
+          {#if reviewing || (wf.suggestion && wf.owner === $user?.id)}
+            <SuggestionPanel {wf} {reviewing} />
+          {/if}
 
           <!-- one accent button: getting the face onto the watch. Everything else is quieter. -->
           <div class="actions">
             <div class="primary">
               {#if !$bleInfo}
-                <Button size="large" onClick={() => connectRequested()} disabled={$connecting}>
+                <Button
+                  size="large"
+                  kind={reviewing ? "secondary" : "primary"}
+                  onClick={() => connectRequested()}
+                  disabled={$connecting}
+                >
                   <Icon name="bluetooth" size={22} />
                   {$connecting ? $t.connecting : $t.connectToInstall}
                 </Button>
@@ -210,7 +259,12 @@
                   {$t.installAgain}
                 </Button>
               {:else}
-                <Button size="large" onClick={() => installRequested(wf)} disabled={$installing}>
+                <Button
+                  size="large"
+                  kind={reviewing ? "secondary" : "primary"}
+                  onClick={() => installRequested(wf)}
+                  disabled={$installing}
+                >
                   <Icon name="watch" size={22} />
                   {$installing ? $t.installing : $t.installWatchface}
                 </Button>
@@ -222,10 +276,12 @@
               <p class="fit-note type-caption">{$deviceT.convertNote($convertNote)}</p>
             {/if}
             <div class="secondary">
-              <Button kind="secondary" onClick={() => editRequested(wf)}>
-                <Icon name="edit" size={22} />
-                <span>{$t.edit}</span>
-              </Button>
+              {#if !reviewing}
+                <Button kind="secondary" onClick={() => editRequested(wf)}>
+                  <Icon name={forks ? "fork_right" : "edit"} size={22} />
+                  <span>{forks ? $t.fork : $t.edit}</span>
+                </Button>
+              {/if}
               <Button kind="secondary" href={downloadUrl(wf)}>
                 <Icon name="download" size={22} />
                 <span>{$t.download}</span>
@@ -233,23 +289,27 @@
             </div>
           </div>
 
-          <StatStrip
-            items={[
-              { label: $t.likes, value: compact(likeCount) },
-              { label: $t.downloads, value: compact(wf.downloads) },
-              { label: $t.flashed, value: compact(wf.flashes) },
-            ]}
-          />
+          {#if wf.published}
+            <StatStrip
+              items={[
+                { label: $t.likes, value: compact(likeCount) },
+                { label: $t.downloads, value: compact(wf.downloads) },
+                { label: $t.flashed, value: compact(wf.flashes) },
+              ]}
+            />
+          {/if}
 
           {#if wf.description}
             <Prose source={wf.description} ugc />
           {/if}
 
-          <p class="dates type-caption">
-            <Icon name="calendar_today" size={14} />
-            {$t.publishedOn(day(wf.created))}
-            {#if day(wf.updated) !== day(wf.created)}· {$t.updatedOn(day(wf.updated))}{/if}
-          </p>
+          {#if wf.published}
+            <p class="dates type-caption">
+              <Icon name="calendar_today" size={14} />
+              {$t.publishedOn(day(wf.created))}
+              {#if day(wf.updated) !== day(wf.created)}· {$t.updatedOn(day(wf.updated))}{/if}
+            </p>
+          {/if}
         </div>
       </article>
     {:else if $loading}
@@ -268,6 +328,8 @@
     {/if}
   </div>
 </Page>
+
+{#if $canLink}<LinkDialog />{/if}
 
 <style>
   .detail {
@@ -439,6 +501,18 @@
         text-decoration-color: var(--color-accent);
         text-underline-offset: 0.2em;
       }
+    }
+  }
+  .contributors {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.375rem;
+    margin: 0;
+    color: oklch(from var(--color-text) l c h / 55%);
+
+    a {
+      color: var(--color-text);
     }
   }
   .actions {
