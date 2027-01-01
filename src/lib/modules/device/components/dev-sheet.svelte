@@ -103,6 +103,9 @@
           >{$t.fileMeta(($build.size / 1024).toFixed(1), time($build.modified))}</span
         >
       </p>
+      {#if $build.hasSettings}
+        <p class="desc type-caption">{$t.companionSettings}</p>
+      {/if}
       {#if firmware}
         <div class="disclaimer" role="note">
           <Icon name="warning" size={20} />

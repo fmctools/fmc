@@ -215,9 +215,7 @@ test("a figOS app goes to the figOS slot on a figOS watch, and nowhere else", ()
 });
 
 test("a figOS watch takes no native app and no App Loader", () => {
-  expect(() => planInstall(pack("workout", 0, 64, 2), figosState(), crc32)).toThrow(
-    /figOS apps only/,
-  );
+  expect(() => planInstall(pack("workout", 0), figosState(), crc32)).toThrow(/figOS apps only/);
   expect(() => planInstall(pack("loader", 1, 64, 2), figosState(), crc32)).toThrow(
     /figOS apps only/,
   );

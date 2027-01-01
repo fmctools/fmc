@@ -5,7 +5,8 @@
 import { attach, createEffect, createEvent, createStore, sample } from "effector";
 import { reset } from "patronum";
 import { boardDevice, inspectOtaImage } from "../lib/ota-image";
-import { parsePackageHeader } from "../lib/wp2";
+import { crc32 } from "../lib/ble-protocol";
+import { localPackage, parsePackageHeader } from "../lib/wp2";
 import * as ble from "./ble.model";
 import { t } from "../i18n";
 import { bleText, bt } from "../messages";
@@ -18,6 +19,7 @@ export interface LocalBuild {
   kind: "package" | "firmware";
   /** one line: what the file says it is */
   what: string;
+  hasSettings?: boolean;
 }
 
 /** What a file is, by its own header; throws when it's neither a .wp2app nor an AOTA image. */
@@ -60,7 +62,9 @@ const pickFx = attach({
 const readFx = createEffect(
   async ({ handle }: { handle: FileSystemFileHandle; install: boolean }) => {
     const f = await handle.getFile();
-    const data = new Uint8Array(await f.arrayBuffer());
+    const file = new Uint8Array(await f.arrayBuffer());
+    const info = sniff(file);
+    const data = info.kind === "package" ? localPackage(file, crc32) : file;
 
     return {
       data,
@@ -68,7 +72,8 @@ const readFx = createEffect(
         name: f.name,
         size: f.size,
         modified: f.lastModified,
-        ...sniff(data),
+        ...info,
+        hasSettings: data.length !== file.length,
       },
     };
   },
@@ -79,7 +84,10 @@ export const installRequested = createEvent();
 export const riskAcceptedSet = createEvent<boolean>();
 
 const $handle = createStore<FileSystemFileHandle | null>(null);
-export const $build = createStore<LocalBuild | null>(null);
+// Keep the handle for a retry, but don't recommend opening a failed rebuild in Companion.
+export const $build = createStore<LocalBuild | null>(null).on(readFx.fail, (build) =>
+  build?.hasSettings ? { ...build, hasSettings: false } : build,
+);
 // an image can brick the watch: the tick, as on the firmware page — kept across reinstalls of
 // the same file, asked again for the next one
 export const $riskAccepted = createStore(false);

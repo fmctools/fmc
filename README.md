@@ -8,6 +8,13 @@ Pages: the store — watchfaces (`/`, `/market/[id]`), apps (`/apps`) and firmwa
 (`/firmware`) — creator profiles (`/user/[id]`), the editor (`/editor`, with flashing a
 watchface to the watch over Web Bluetooth), login/register (`/login`, `/register`).
 
+## Local apps
+
+In the watch panel, open **Developer** and pick a plain `.wp2app` or a native app with
+bundled settings (FMC1). The browser checks the file each time you install and sends only
+the watch package, including widget icons on supported stubs. It never opens the settings
+page. To configure the app, open the original sideload file in FMC Companion.
+
 ## Development
 
 ```sh
