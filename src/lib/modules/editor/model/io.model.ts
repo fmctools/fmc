@@ -18,7 +18,7 @@ import { usesTheme } from "../core/document/support";
 import { fromLegacy, toLegacy, type Doc, type ImageId } from "../core/document/doc";
 import { saveNames, withNames } from "../core/document/names";
 import { previewSim } from "../core/document/sources";
-import { blankDoc, withPreviews } from "../core/document/factory";
+import { blankDoc, withName, withPreviews } from "../core/document/factory";
 import { decodeAssets, flushAssets, opaqueBlack, regenPreviewAssets } from "../core/render/pixels";
 import { renderDoc } from "../core/render/render";
 import { PREVIEW, SCREEN } from "../core/render/screen";
@@ -31,11 +31,14 @@ import { t } from "../i18n";
 
 // ---- events ----
 /** `key` is the marketplace record the bytes came from — what the layer names are stored under.
- *  A face with no record (New, a dropped .bin, an import) keeps its names for the session only. */
+ *  A face with no record (New, a dropped .bin, an import) keeps its names for the session only.
+ *  `dirty` and `name` support replacing an open own record's contents from a local .bin in place. */
 export const loadRequested = createEvent<{
   buf: ArrayBuffer | Uint8Array;
   label: string;
   key?: string;
+  dirty?: boolean;
+  name?: string;
 }>();
 /** Fired by the market model when the open face gains or loses its record — saving a draft mints
  *  one, New/drag-drop detaches it. */
@@ -61,11 +64,24 @@ const $awaitingBytes = createStore(false);
 
 // ---- effects ----
 const loadBufferFx = createEffect(
-  async ({ buf, label, key }: { buf: ArrayBuffer | Uint8Array; label: string; key?: string }) => {
+  async ({
+    buf,
+    label,
+    key,
+    dirty,
+    name,
+  }: {
+    buf: ArrayBuffer | Uint8Array;
+    label: string;
+    key?: string;
+    dirty?: boolean;
+    name?: string;
+  }) => {
     const { doc: parsed } = fromLegacy(parseBin(buf));
-    const doc = key ? withNames(parsed, key) : parsed;
+    const renamed = name ? withName(parsed, name) : parsed;
+    const doc = key ? withNames(renamed, key) : renamed;
 
-    return { doc, label, cache: await decodeAssets(doc.images) };
+    return { doc, label, dirty, cache: await decodeAssets(doc.images) };
   },
 );
 

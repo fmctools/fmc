@@ -18,6 +18,7 @@ export const t = dict(
     openWatchface: "Open watchface",
     importFolder: "Import export folder",
     addLayersFrom: "Add layers from watchfaces",
+    replaceFromBin: "Replace watchface",
     support: {
       none: "No supported watch can take this face: it has a widget of an unknown type.",
       pro3Only: `Watch 3 Pro widget: a Watch Pro 2 needs App Loader stub ${PRO2_FACES_STUB} or newer to draw it, and stock firmware refuses the install.`,
@@ -233,6 +234,7 @@ export const t = dict(
       openWatchface: "Открыть циферблат",
       importFolder: "Импорт папки экспорта",
       addLayersFrom: "Добавить слои из циферблатов",
+      replaceFromBin: "Заменить циферблат",
       support: {
         none: "Ни одни поддерживаемые часы не примут этот циферблат: в нём виджет неизвестного типа.",
         pro3Only: `Виджет Watch 3 Pro: Watch Pro 2 нарисует его только со stub от App Loader ${PRO2_FACES_STUB} или новее, на стоковой прошивке установка откажет.`,
@@ -429,6 +431,7 @@ export const t = dict(
       openWatchface: "Відкрити циферблат",
       importFolder: "Імпорт теки експорту",
       addLayersFrom: "Додати шари з циферблатів",
+      replaceFromBin: "Замінити циферблат",
       support: {
         none: "Жоден підтримуваний годинник не прийме цей циферблат: у ньому віджет невідомого типу.",
         pro3Only: `Віджет Watch 3 Pro: Watch Pro 2 намалює його лише зі stub від App Loader ${PRO2_FACES_STUB} або новішим, на стоковій прошивці встановлення відмовить.`,
@@ -625,6 +628,7 @@ export const t = dict(
       openWatchface: "Abrir esfera",
       importFolder: "Importar carpeta exportada",
       addLayersFrom: "Añadir capas de esferas",
+      replaceFromBin: "Reemplazar esfera",
       support: {
         none: "Ningún reloj compatible acepta esta esfera: tiene un widget de tipo desconocido.",
         pro3Only: `Widget del Watch 3 Pro: un Watch Pro 2 lo dibuja solo con el stub de App Loader ${PRO2_FACES_STUB} o posterior; con el firmware de fábrica la instalación se rechaza.`,
@@ -821,6 +825,7 @@ export const t = dict(
       openWatchface: "वॉच फ़ेस खोलें",
       importFolder: "एक्सपोर्ट फ़ोल्डर इम्पोर्ट करें",
       addLayersFrom: "वॉच फ़ेस से लेयर जोड़ें",
+      replaceFromBin: "वॉच फ़ेस बदलें",
       support: {
         none: "कोई समर्थित घड़ी यह फ़ेस नहीं ले सकती: इसमें अज्ञात टाइप का विजेट है।",
         pro3Only: `Watch 3 Pro विजेट: Watch Pro 2 इसे सिर्फ़ App Loader stub ${PRO2_FACES_STUB} या नए के साथ दिखाती है, स्टॉक फ़र्मवेयर पर इंस्टॉल नहीं होगा।`,

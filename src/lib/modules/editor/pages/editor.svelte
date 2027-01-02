@@ -150,6 +150,7 @@
 
   let canvas = $state<HTMLCanvasElement | null>(null);
   let fileInput = $state<HTMLInputElement>();
+  let replaceInput = $state<HTMLInputElement>();
   let dirInput = $state<HTMLInputElement>();
   let binsInput = $state<HTMLInputElement>();
 
@@ -233,6 +234,21 @@
       else loadRequested({ buf, label: f.name });
     });
     faceDetached();
+  }
+
+  // Replace the currently-open own watchface's contents from a local .bin without detaching
+  // $openedWf, so Save/Update updates the existing marketplace record in place.
+  function replaceFile(e: Event) {
+    const el = e.target;
+    const f = el instanceof HTMLInputElement ? el.files?.[0] : undefined;
+
+    if (el instanceof HTMLInputElement) el.value = "";
+    if (!f || !$openedWf) return;
+    const wf = $openedWf;
+
+    f.arrayBuffer().then((buf) => {
+      loadRequested({ buf, label: f.name, key: wf.id, dirty: true, name: wf.name });
+    });
   }
 
   // Facer exports are directories, so this takes a whole folder rather than one file
@@ -600,6 +616,12 @@
           >
         </MenuItem>
         {#if $doc}
+          {#if $openedWf}
+            <MenuItem onClick={() => replaceInput?.click()}>
+              <Icon name="upload_file" />
+              <span class="route">{$t.replaceFromBin} <span class="type-caption">.bin</span></span>
+            </MenuItem>
+          {/if}
           <MenuItem onClick={() => binsInput?.click()}>
             <Icon name="library_add" />
             <span class="route">{$t.addLayersFrom} <span class="type-caption">.bin</span></span>
@@ -617,6 +639,7 @@
         {/if}
       </Menu>
       <input bind:this={fileInput} type="file" accept=".bin,.aab,.zip" hidden onchange={openFile} />
+      <input bind:this={replaceInput} type="file" accept=".bin" hidden onchange={replaceFile} />
       <input bind:this={dirInput} type="file" webkitdirectory hidden onchange={openFacer} />
       <input
         bind:this={binsInput}
