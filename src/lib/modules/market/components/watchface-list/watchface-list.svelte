@@ -8,6 +8,7 @@
 
   interface Props {
     items: RecordModel[];
+    moreByOwner?: ReadonlyMap<string, number>;
     loading?: boolean;
     empty?: string;
     showAuthor?: boolean;
@@ -19,6 +20,7 @@
 
   const {
     items,
+    moreByOwner,
     loading = false,
     empty,
     showAuthor = true,
@@ -71,6 +73,7 @@
         {showAuthor}
         {manage}
         app={apps}
+        moreByOwner={moreByOwner?.get(wf.id) ?? 0}
         likeCount={likeCount(wf.id)}
         liked={liked(wf.id)}
         canLike={!!$user}

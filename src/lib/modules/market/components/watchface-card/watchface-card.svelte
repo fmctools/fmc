@@ -16,6 +16,7 @@
     canLike?: boolean;
     canRemove?: boolean;
     showAuthor?: boolean;
+    moreByOwner?: number;
     manage?: boolean;
     /** `wf` is a store app that draws the face (figOS), not a watchface: its page, no likes */
     app?: boolean;
@@ -32,6 +33,7 @@
     canLike = false,
     canRemove = false,
     showAuthor = true,
+    moreByOwner = 0,
     manage = false,
     app = false,
     onLike,
@@ -81,6 +83,11 @@
     <a class="author type-small" href="/user/{wf.owner}" onclick={(e) => e.stopPropagation()}>
       <Avatar name={authorName} src={avatar} />
       <span>{authorName}</span>
+      {#if moreByOwner > 0}
+        <span class="more-burst type-label" title={$t.moreByCreator(moreByOwner)}>
+          +{moreByOwner}
+        </span>
+      {/if}
     </a>
   {:else if app && wf.author}
     <span class="author type-small"><span>{wf.author}</span></span>
@@ -253,6 +260,13 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+    .more-burst {
+      flex: none;
+      padding: 0.0625rem 0.375rem;
+      border-radius: 999px;
+      background: oklch(from var(--color-text) l c h / 12%);
+      color: var(--color-text);
     }
     @media (hover: hover) {
       &:hover {
