@@ -3,6 +3,7 @@
 // loaded from, a slot's metric icons, the AOD screen. Split out of edit.model, which keeps the
 // actions on what already exists; both hand their `Doc -> Doc` edits to the same `committed`.
 import { attach, combine, createEvent, sample } from "effector";
+import { t } from "../i18n";
 import { TAG } from "../core/format";
 import { PREVIEW, SCREEN } from "../core/render/screen";
 import {
@@ -33,6 +34,7 @@ import {
   newGroup,
   newHand,
   newAnimated,
+  newCrown,
   newImage,
   newNumber,
   newProgressLine,
@@ -60,7 +62,7 @@ import { selectAdded, withAssets } from "./edit.model";
 
 /** The widgets that are created FROM files. A number isn't one of them — its ten frames start
  *  blank and are filled from a font (see numberAdded / glyphsRequested). */
-export type WidgetKind = "image" | "hand";
+export type WidgetKind = "image" | "hand" | "crown";
 
 // ---- events ----
 /** Plain nodes with no art to load: a group, an arc ring, the Watch 3 Pro touch rings (type 4). */
@@ -105,13 +107,19 @@ export const ringImageAdded = createEvent<{ id: NodeId; file: File }>();
 // A widget needs its images read and encoded before there is a layer to add, so unlike the
 // group/ring it can't be a plain synchronous edit.
 const addWidgetFx = attach({
-  source: $screen,
-  async effect(screen, { kind, files }: { kind: WidgetKind; files: File[] }) {
+  source: { screen: $screen, t },
+  async effect({ screen, t }, { kind, files }: { kind: WidgetKind; files: File[] }) {
     if (!files.length) return null;
     const assets = new Map<ImageId, ImageAsset>();
     const cache = new Map<ImageId, ImageCache>();
 
-    for (const file of files) {
+    if (kind === "crown" && files.length < 2) throw new Error(t.crownFiles);
+    const ordered =
+      kind === "crown"
+        ? [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+        : files;
+
+    for (const file of ordered) {
       const r = await resourceFromFile(file, 5);
       const id = newImageId();
 
@@ -121,6 +129,11 @@ const addWidgetFx = attach({
     const ids = [...assets.keys()];
     const first = assets.get(ids[0])!;
 
+    if (kind === "crown") {
+      if ([...assets.values()].some((a) => a.w !== first.w || a.h !== first.h))
+        throw new Error(t.crownFiles);
+      return { screen, assets, cache, layer: newCrown(ids, first) };
+    }
     return { screen, assets, cache, layer: kind === "image" ? newImage(ids) : newHand(ids, first) };
   },
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CrownControl from "../components/CrownControl.svelte";
   import { WatchCase } from "$lib/shared/components/watch-case";
   import { Button } from "$lib/shared/components/button";
   import { Tabs } from "$lib/shared/components/tabs";
@@ -77,6 +78,7 @@
   } = marketModel;
   const {
     $doc: doc,
+    $crownCount: crownCount,
     $animated: animated,
     $memory: memory,
     $support: support,
@@ -785,6 +787,9 @@
                 </div>
               {/if}
             </WatchCase>
+            {#if $showWatchFrame && $crownCount}
+              <CrownControl count={$crownCount} overlay />
+            {/if}
           </div>
         </div>
       </div>
@@ -1193,6 +1198,7 @@
     padding: 1.5rem;
   }
   .canvas-frame {
+    position: relative;
     aspect-ratio: 1;
     width: min(88vh, 100%, 44rem);
     min-width: var(--canvas-min);

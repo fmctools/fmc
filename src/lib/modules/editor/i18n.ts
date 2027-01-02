@@ -83,6 +83,10 @@ export const t = dict(
 
     // TreePanel — Add menu
     addLayer: "Add a layer",
+    crown: "Crown sequence",
+    crownFiles: "Choose at least two images of the same size.",
+    crownHint:
+      "Drag the crown up or down, scroll over it or use the arrow keys. The sequence reverses at each end.",
     imageFile: "Image…",
     emptyImage: "Empty image",
     touchRings: "Touch rings (Watch 3 Pro)",
@@ -292,6 +296,10 @@ export const t = dict(
       hintRotate: "поворот (⇧ — шаг 15°)",
       allShortcuts: "Все сочетания клавиш",
       addLayer: "Добавить слой",
+      crown: "Серия для колёсика",
+      crownFiles: "Выберите два или более изображения одного размера.",
+      crownHint:
+        "Тяните колёсико вверх или вниз, прокручивайте мышью или нажимайте стрелки. На краях последовательность меняет направление.",
       imageFile: "Изображение…",
       emptyImage: "Пустое изображение",
       touchRings: "Кольца касания (Watch 3 Pro)",
@@ -488,6 +496,10 @@ export const t = dict(
       hintRotate: "поворот (⇧ — крок 15°)",
       allShortcuts: "Усі комбінації клавіш",
       addLayer: "Додати шар",
+      crown: "Серія для коліщатка",
+      crownFiles: "Виберіть щонайменше два зображення однакового розміру.",
+      crownHint:
+        "Тягніть коліщатко вгору чи вниз, прокручуйте мишею або натискайте стрілки. На краях послідовність змінює напрямок.",
       imageFile: "Зображення…",
       emptyImage: "Порожнє зображення",
       touchRings: "Кільця дотику (Watch 3 Pro)",
@@ -684,6 +696,10 @@ export const t = dict(
       hintRotate: "rotar (⇧ en pasos de 15°)",
       allShortcuts: "Todos los atajos",
       addLayer: "Añadir capa",
+      crown: "Secuencia con corona",
+      crownFiles: "Elige al menos dos imágenes del mismo tamaño.",
+      crownHint:
+        "Arrastra la corona hacia arriba o abajo, usa la rueda del ratón o las flechas. La secuencia cambia de sentido en cada extremo.",
       imageFile: "Imagen…",
       emptyImage: "Imagen vacía",
       touchRings: "Anillos táctiles (Watch 3 Pro)",
@@ -880,6 +896,10 @@ export const t = dict(
       hintRotate: "घुमाएं (⇧ 15° के कदम)",
       allShortcuts: "सभी शॉर्टकट",
       addLayer: "लेयर जोड़ें",
+      crown: "क्राउन क्रम",
+      crownFiles: "एक ही आकार की कम से कम दो इमेज चुनें।",
+      crownHint:
+        "क्राउन को ऊपर या नीचे खींचें, स्क्रॉल करें या तीर कुंजियाँ दबाएँ। हर छोर पर फ़्रेम का क्रम उलट जाता है।",
       imageFile: "इमेज…",
       emptyImage: "खाली इमेज",
       touchRings: "टच रिंग (Watch 3 Pro)",

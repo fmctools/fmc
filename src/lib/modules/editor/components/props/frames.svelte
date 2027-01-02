@@ -5,7 +5,7 @@
   import { Icon } from "$lib/shared/components/icon";
   import { framesOf, type ImageId, type Layer } from "../../core/document/doc";
   import { frameLabelsOf } from "../../core/document/sources";
-  import { procOf } from "../../core/document/proc";
+  import { crownFrames, procOf } from "../../core/document/proc";
   import { editorModel } from "../../model";
   import { t, sourcePick } from "../../i18n-inspector";
   import { set } from "./patch";
@@ -96,7 +96,9 @@
        on the watch. Listed with its index (and, where the format fixes them, the value
        each slot must hold) and reorderable by drag. -->
   <div class="group">
-    <span class="type-label muted-label">{proc ? $t.framesBySlot : $t.framesByValue}</span>
+    <span class="type-label muted-label"
+      >{proc || crownFrames(layer) ? $t.framesBySlot : $t.framesByValue}</span
+    >
     <!-- a set is made in one go, not frame by frame: files, a folder or a zip, in name order -->
     <input
       bind:this={setFiles}

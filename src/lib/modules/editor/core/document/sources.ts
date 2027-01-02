@@ -2,6 +2,7 @@
 // instead. A source id is meta[9] of a struct (see docs/cmf-protocol.md §9.6a), the id of a
 // visibility condition, and an entry of a widget slot's metric menu.
 import { hex, unhex, type FaceNode } from "../format";
+import { restingCrown, type Crown } from "./crown";
 import { procSources } from "./proc";
 import type { Condition, Doc, Layer } from "./doc";
 
@@ -223,6 +224,9 @@ export interface Sim {
   touch: { x: number; y: number } | null;
   /** The clip a tap started and when (type 5); no time = none played since it came to rest. */
   clip: number;
+  /** Relative encoder steps, independent of wake animations and the clock. */
+  crown: Crown;
+  showCrownIndicator: boolean;
   clipAt: number | null;
   /** When the screen last "woke", for the animated image (0x82 type 2); null = at rest. */
   wakeAt: number | null;
@@ -293,6 +297,8 @@ export function defaultSim(): Sim {
     accentColor: null,
     theme: 0,
     touch: null,
+    crown: restingCrown,
+    showCrownIndicator: false,
     clip: 0,
     clipAt: null,
     wakeAt: null,
@@ -313,6 +319,8 @@ export const previewSim = (sim: Sim): Sim => ({
   is24h: true,
   showSlotPlaceholders: false,
   touch: null,
+  crown: restingCrown,
+  showCrownIndicator: false,
   clip: 0,
   clipAt: null,
   wakeAt: null,

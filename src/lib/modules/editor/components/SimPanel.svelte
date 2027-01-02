@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CrownControl from "./CrownControl.svelte";
+  import { t as editorT } from "../i18n";
   import { PanelSection } from "$lib/shared/components/panel-section";
   import { Input } from "$lib/shared/components/input";
   import { Select } from "$lib/shared/components/select";
@@ -18,7 +20,7 @@
   import { editorModel } from "../model";
   import { common } from "$lib/shared/i18n";
   import { t, sourcePick } from "../i18n-inspector";
-  const { $sim: sim, $ids: ids, simPatched, overrideSet } = editorModel;
+  const { $crownCount: crownCount, $sim: sim, $ids: ids, simPatched, overrideSet } = editorModel;
 
   // One input per METRIC, not per id: the firmware answers several ids out of one metric, so a row each would be eight inputs for one number — and the last one typed would
   // silently win. Only the metrics this document actually reads are offered; the raw per-id
@@ -72,6 +74,9 @@
 </script>
 
 <div class="panel type-small" data-dense>
+  {#if $crownCount}
+    <PanelSection title={$editorT.crown}><CrownControl count={$crownCount} /></PanelSection>
+  {/if}
   <PanelSection title={$t.clock}>
     <div class="switch-row">
       <Switch checked={$sim.live} onChange={(v) => simPatched({ live: v })} />
@@ -95,6 +100,21 @@
     </div>
   </PanelSection>
   <PanelSection title={$t.display}>
+    {#if $crownCount}
+      <div class="switch-row">
+        <Switch
+          label={$t.crownIndicator}
+          checked={$sim.showCrownIndicator}
+          onChange={(v) => simPatched({ showCrownIndicator: v })}
+        />
+        <button
+          type="button"
+          class="check-label"
+          onclick={() => simPatched({ showCrownIndicator: !$sim.showCrownIndicator })}
+          >{$t.crownIndicator}</button
+        >
+      </div>
+    {/if}
     <div class="switch-row">
       <Switch
         checked={$sim.showSlotPlaceholders}

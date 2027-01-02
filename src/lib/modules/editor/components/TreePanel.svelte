@@ -7,7 +7,15 @@
   import { Menu, MenuItem } from "$lib/shared/components/menu";
   import { TAG } from "../core/format";
   import { contains, parentOf } from "../core/document/edits";
-  import { CALORIES, CLIPS, PANELS, RINGS, animOf, procOf } from "../core/document/proc";
+  import {
+    CALORIES,
+    CLIPS,
+    PANELS,
+    RINGS,
+    crownFrames,
+    animOf,
+    procOf,
+  } from "../core/document/proc";
   import { type Layer, type NodeId, type Screen } from "../core/document/doc";
   import { capsFor } from "../shared/shortcuts";
   import { editorModel } from "../model";
@@ -60,6 +68,7 @@
   // an image layer on file that is a widget on the watch: named and drawn the way the Add menu
   // offers it, so a face's clips or animated sun don't read as one more "Image"
   function widgetOf(l: Layer): { icon: IconName; name: string } | null {
+    if (crownFrames(l)) return { icon: "rotate_right", name: $t.crown };
     if (animOf(l)) return { icon: "wb_twilight", name: $t.widgets.animated };
     const p = procOf(l);
 
@@ -98,7 +107,7 @@
   // a <label><input type=file> can't live inside a MenuItem's own <button>
   let fileInput = $state<Record<string, HTMLInputElement | undefined>>({});
 
-  function onAdd(kind: "image" | "hand", e: Event) {
+  function onAdd(kind: editorModel.WidgetKind, e: Event) {
     const el = e.target as HTMLInputElement;
     const files = el.files;
 
@@ -298,6 +307,14 @@
       hidden
       onchange={(e) => onAdd("hand", e)}
     />
+    <input
+      bind:this={fileInput.crown}
+      type="file"
+      accept="image/*"
+      multiple
+      hidden
+      onchange={(e) => onAdd("crown", e)}
+    />
     <Menu align="start">
       {#snippet trigger({ toggle })}
         <span class="tool-slot" title={$t.addLayer}>
@@ -320,6 +337,10 @@
       <MenuItem onClick={() => animatedAdded()}>
         <Icon name="wb_twilight" size={22} />
         {$t.animatedLayer}
+      </MenuItem>
+      <MenuItem onClick={() => fileInput.crown?.click()}>
+        <Icon name="rotate_right" size={22} />
+        {$t.crown}…
       </MenuItem>
       <!-- ten blank frames: the art comes from the inspector, either "regenerate from a font"
            or a PNG dropped on a single frame — no ten-file picker any more -->

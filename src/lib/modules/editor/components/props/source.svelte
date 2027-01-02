@@ -22,7 +22,7 @@
   } from "../../core/document/sources";
   import type { ArcSpec } from "../../core/render/arc";
   import { slotBindingOf } from "../../core/document/edits";
-  import { CLIPS, PANELS, procOf, RINGS, WAKE_REPLAY } from "../../core/document/proc";
+  import { crownFrames, CLIPS, PANELS, procOf, RINGS, WAKE_REPLAY } from "../../core/document/proc";
   import { SLOT_METRIC_CHOICES } from "../../core/document/factory";
   import { editorModel } from "../../model";
   import { num, set } from "./patch";
@@ -192,7 +192,7 @@
     <p class="type-caption hint-xs">{$t.wakeReplayHint}</p>
   {/if}
 {/if}
-{#if meta}
+{#if meta && !crownFrames(layer)}
   <div class="group">
     <!-- a label beside its field, like every other row: a caps label here would read as a
          second section title right under "Data" -->

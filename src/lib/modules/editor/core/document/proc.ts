@@ -150,6 +150,30 @@ export function withAnimBody(l: Layer, patch: Partial<Anim>): readonly Extra[] |
     : extraOf(l)!.map((e) => (e === body ? { ...e, hex: next } : e));
 }
 
+// Watch Pro 2 local277.wfc (Prismatic Time): type 2, frame count in the
+// duration field, no motion path, flags 0x41. Treat the whole signature as
+// one mode. An isolated flag bit isn't evidence of crown support.
+export function crownBody(count: number): string {
+  const bytes = new Uint8Array(25);
+
+  bytes[0] = ANIMATED;
+  new DataView(bytes.buffer).setUint16(2, count, true);
+  bytes[20] = 0x41;
+  return hex(bytes);
+}
+
+export function crownFrames(l: Layer): number {
+  if (
+    l.kind !== "image" ||
+    l.tag !== 0x82 ||
+    l.refType !== 1 ||
+    l.meta.source !== 0 ||
+    l.frames.length < 2
+  )
+    return 0;
+  return animBody(l)?.hex === crownBody(l.frames.length) ? l.frames.length : 0;
+}
+
 /** The animated images of a layer list, groups included, in tree order. */
 export const animatedIn = (layers: readonly Layer[]): Layer[] =>
   layers.flatMap((l) => (l.kind === "group" ? animatedIn(l.children) : animOf(l) ? [l] : []));

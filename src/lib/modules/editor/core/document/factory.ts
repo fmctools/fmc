@@ -23,7 +23,7 @@ import {
   type WidgetMeta,
 } from "./doc";
 import { TAG, hex, unhex, type Resource } from "../format";
-import { ANIM_SEED, CALORIES, CLIPS, PANELS, RINGS } from "./proc";
+import { crownBody, ANIM_SEED, CALORIES, CLIPS, PANELS, RINGS } from "./proc";
 
 const META0: WidgetMeta = {
   w: 0,
@@ -66,6 +66,19 @@ export const newAnimated = (frames: readonly ImageId[]): ImageLayer => ({
   frames,
   extra: [{ tag: TAG.proc, hex: ANIM_SEED }],
 });
+
+export function newCrown(
+  frames: readonly ImageId[],
+  { w, h }: Pick<ImageAsset, "w" | "h">,
+): ImageLayer {
+  return {
+    ...newAnimated(frames),
+    x: Math.floor((SCREEN - w) / 2),
+    y: Math.floor((SCREEN - h) / 2),
+    meta: metaWith({ w, h }),
+    extra: [{ tag: TAG.proc, hex: crownBody(frames.length) }],
+  };
+}
 
 /** The touch rings (0x82, type 4): Rainbow Lollipop's widget byte for byte — a 466x466 struct
  *  with no image list (the 2-byte tail) and a 25-byte 0x5c body holding only the type. No images

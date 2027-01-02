@@ -6,6 +6,7 @@
   // The raw fields, read by the firmware but not yet confirmed on a watch, sit folded under
   // "advanced" and keep their offsets as names until tests on a watch say what they do.
   // Above them, a timeline plays or scrubs the motion on its own clock, apart from the simulator's.
+  import CrownControl from "../CrownControl.svelte";
   import { Input } from "$lib/shared/components/input";
   import { Slider } from "$lib/shared/components/slider";
   import { Switch } from "$lib/shared/components/switch";
@@ -13,6 +14,7 @@
   import { Button } from "$lib/shared/components/button";
   import { Icon } from "$lib/shared/components/icon";
   import {
+    crownFrames,
     ANIM_LIMITS,
     ANIM_PRESETS,
     STOCK_ANIM,
@@ -111,7 +113,9 @@
   ];
 </script>
 
-{#if anim}
+{#if crownFrames(layer)}
+  <CrownControl count={crownFrames(layer)} />
+{:else if anim}
   <p class="type-caption hint-xs">{$t.animHint}</p>
 
   <div class="row">
