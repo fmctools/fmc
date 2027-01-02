@@ -33,6 +33,8 @@ test("editing an own published face starts from the record and doesn't insist on
     name: "Old",
     description: "Desc",
     device: "",
+    as: "own",
+    note: "",
   });
   expect(scope.getState(marketModel.$publishEditing)).toBe(true);
   expect(scope.getState(marketModel.$publishReady)).toBe(true);

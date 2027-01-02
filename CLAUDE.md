@@ -16,6 +16,15 @@ redirects there; `/market/[id]` — a face's showcase page), apps (`/apps`, `/ap
 `/?community` redirects there); creator profiles (`/user/[id]`), watchface editor (`/editor`,
 with a BLE connection to the CMF Watch Pro 2) and auth (`/login`, `/register`).
 
+Saving someone else's watchface from the editor makes a fork: the client sends `forked_from`, and
+PocketBase (`forks.pb.js` in the backend repo) sets `forked_author` and never lets either change.
+A fork of a fork credits the original; `market/lib/forks.ts` reads the credit for the card, the
+showcase page and the publish dialog. Instead of publishing, a fork can be suggested to that author
+(`suggestion`: `pending`, then `accepted` / `declined`): it stays off the shelf, the author answers on
+its page (`suggestion-panel`, announced by `suggestion-inbox` over the shelf), and accepting puts its
+file into the original and its maker into `contributors`. Neither answer deletes the fork. A moderator links a copy to its original by hand ("Link to original"
+in the face's menu, `link.model.ts`). A `.bin` opened as a file has no record, so it saves uncredited.
+
 Apps and firmware are curated: the `apps` and `firmwares` collections are writable only by a
 PocketBase superuser. Their drafts (`published = false`) are listed for accounts whose
 `users.role` is `tester` or `moderator`. An account makes itself a tester at `/nightly` (behind the
